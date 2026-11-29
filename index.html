@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>SpaceChico • Realidade Aumentada Interativa</title>
+  <title>SpaceChico • Realidade Aumentada na Mesa</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script type="importmap">
     {
@@ -17,12 +18,10 @@
     :root {
       --cyan: #22f3ff;
       --purple: #9b6dff;
-      --pink: #ff7eb6;
-      --gold: #ffe46b;
-      --glass: rgba(10, 9, 24, 0.58);
-      --border: rgba(255, 255, 255, 0.16);
+      --glass: rgba(10, 9, 24, 0.68);
+      --border: rgba(255, 255, 255, 0.18);
       --text: #f7f8ff;
-      --muted: #b2b5d6;
+      --muted: #b5b8d8;
     }
 
     * {
@@ -38,7 +37,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #04030c;
+      background: transparent;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       color: var(--text);
       touch-action: none;
@@ -50,23 +49,38 @@
       width: 100%;
       height: 100%;
       z-index: 1;
+      background: #050412;
     }
 
-    video#camVideo {
+    body.xr-presenting #scene-container {
+      background: transparent !important;
+    }
+
+    /* Hidden model-viewer for iOS Safari native ARKit 6DoF Table Anchoring fallback */
+    model-viewer#iosArFallback {
       position: fixed;
       width: 1px;
       height: 1px;
       opacity: 0;
       pointer-events: none;
-      z-index: -1;
+      z-index: -5;
     }
 
-    /* Start AR Launch Gate (Unlocks iOS/Android Camera + Gyroscope + WebAudio in 1 tap!) */
+    /* DOM Overlay container (stays visible inside WebXR immersive-ar!) */
+    #xrOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* Entry Launch Screen */
     #arGate {
       position: fixed;
       inset: 0;
       z-index: 40;
-      background: radial-gradient(circle at 50% 38%, rgba(28, 20, 66, 0.92) 0%, rgba(5, 4, 15, 0.96) 75%);
+      pointer-events: auto;
+      background: radial-gradient(circle at 50% 36%, rgba(28, 20, 68, 0.94) 0%, rgba(5, 4, 15, 0.97) 78%);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       display: flex;
@@ -75,81 +89,83 @@
       justify-content: center;
       padding: 26px;
       text-align: center;
-      transition: opacity 0.45s ease;
+      transition: opacity 0.4s ease;
     }
 
     #arGate.hidden {
       opacity: 0;
       pointer-events: none;
+      display: none;
     }
 
     .gate-orb {
-      width: 78px;
-      height: 78px;
+      width: 76px;
+      height: 76px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #55f7ff, #7b4dff 65%, #160e36 100%);
-      box-shadow: 0 0 36px rgba(34, 243, 255, 0.5), 0 0 70px rgba(155, 109, 255, 0.35);
-      margin-bottom: 20px;
-      animation: floatOrb 2.8s ease-in-out infinite;
+      box-shadow: 0 0 36px rgba(34, 243, 255, 0.52);
+      margin-bottom: 18px;
+      animation: floatOrb 2.6s ease-in-out infinite;
     }
 
     @keyframes floatOrb {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-8px) scale(1.05); }
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
     }
 
     #arGate h1 {
-      font-size: 1.45rem;
+      font-size: 1.42rem;
       font-weight: 800;
       margin-bottom: 8px;
-      letter-spacing: -0.01em;
     }
 
     #arGate p {
-      font-size: 0.88rem;
+      font-size: 0.87rem;
       color: var(--muted);
-      max-width: 320px;
+      max-width: 330px;
       line-height: 1.48;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
 
     .gate-ar-btn {
-      width: min(320px, 100%);
+      width: min(330px, 100%);
       padding: 15px 22px;
       border-radius: 999px;
-      border: 1px solid rgba(34, 243, 255, 0.7);
+      border: 1px solid rgba(34, 243, 255, 0.75);
       background: linear-gradient(135deg, #16d9eb 0%, #6f46e8 100%);
       color: #fff;
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 10px 32px rgba(34, 243, 255, 0.35);
-      margin-bottom: 12px;
-      transition: transform 0.16s ease;
-    }
-
-    .gate-ar-btn:active {
-      transform: scale(0.96);
+      box-shadow: 0 10px 30px rgba(34, 243, 255, 0.35);
+      margin-bottom: 11px;
     }
 
     .gate-space-btn {
-      background: transparent;
+      background: rgba(255, 255, 255, 0.06);
       border: 1px solid var(--border);
       color: var(--muted);
       padding: 10px 18px;
       border-radius: 999px;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
       font-weight: 600;
       cursor: pointer;
     }
 
+    .ios-note {
+      margin-top: 12px;
+      font-size: 0.74rem;
+      color: #9da1c7;
+      max-width: 310px;
+      display: none;
+    }
+
     /* Top HUD */
     .hud-top {
-      position: fixed;
+      position: absolute;
       top: max(12px, env(safe-area-inset-top));
       left: 12px;
       right: 12px;
-      z-index: 10;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -166,7 +182,7 @@
     .glass-pill {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       padding: 7px 12px;
       border-radius: 999px;
       background: var(--glass);
@@ -175,18 +191,16 @@
       border: 1px solid var(--border);
       font-size: 0.78rem;
       font-weight: 700;
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
     }
 
     .energy-pill {
-      border-color: rgba(34, 243, 255, 0.42);
+      border-color: rgba(34, 243, 255, 0.48);
       color: var(--cyan);
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      transition: transform 0.22s ease;
     }
 
     .energy-pill.surge {
-      transform: scale(1.16);
-      box-shadow: 0 0 22px rgba(34, 243, 255, 0.65);
+      transform: scale(1.18);
     }
 
     .pulse-dot {
@@ -199,14 +213,14 @@
 
     .hud-actions {
       display: flex;
-      gap: 7px;
+      gap: 6px;
       pointer-events: auto;
     }
 
     .icon-btn {
       height: 36px;
       min-width: 36px;
-      padding: 0 10px;
+      padding: 0 11px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--glass);
@@ -218,65 +232,73 @@
       justify-content: center;
       gap: 5px;
       cursor: pointer;
-      font-size: 0.82rem;
+      font-size: 0.79rem;
       font-weight: 600;
     }
 
     .icon-btn.active {
-      border-color: rgba(34, 243, 255, 0.65);
-      background: rgba(34, 243, 255, 0.2);
+      border-color: rgba(34, 243, 255, 0.7);
+      background: rgba(34, 243, 255, 0.22);
     }
 
-    /* Off-Screen 360° Meteor Radar Indicator */
-    .radar-hint {
-      position: fixed;
+    /* Center Surface Scanning Prompt */
+    #scanPrompt {
+      position: absolute;
       top: 50%;
-      transform: translateY(-50%);
-      z-index: 12;
-      padding: 8px 12px;
-      border-radius: 999px;
-      background: rgba(14, 12, 34, 0.72);
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 14px 20px;
+      border-radius: 20px;
+      background: rgba(10, 9, 26, 0.78);
       border: 1px solid rgba(34, 243, 255, 0.55);
-      color: var(--cyan);
-      font-size: 0.78rem;
-      font-weight: 700;
+      text-align: center;
+      max-width: 290px;
       pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.25s ease;
-      box-shadow: 0 0 18px rgba(34, 243, 255, 0.28);
+      display: none;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     }
 
-    .radar-hint.left { left: 10px; }
-    .radar-hint.right { right: 10px; }
-    .radar-hint.show { opacity: 1; }
+    #scanPrompt.show {
+      display: block;
+    }
 
-    /* Bottom Controls + Whisper */
+    #scanPrompt strong {
+      display: block;
+      color: var(--cyan);
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    #scanPrompt span {
+      font-size: 0.78rem;
+      color: var(--text);
+      line-height: 1.38;
+    }
+
+    /* Bottom Dock */
     .hud-bottom {
-      position: fixed;
+      position: absolute;
       left: 10px;
       right: 10px;
       bottom: max(14px, env(safe-area-inset-bottom));
-      z-index: 10;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       pointer-events: none;
     }
 
     .whisper-pill {
       padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(8, 7, 20, 0.64);
-      border: 1px solid rgba(34, 243, 255, 0.28);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      color: #f2f5ff;
+      background: rgba(8, 7, 20, 0.72);
+      border: 1px solid rgba(34, 243, 255, 0.32);
+      color: #f4f6ff;
       font-size: 0.75rem;
       font-weight: 500;
       text-align: center;
       max-width: 94vw;
-      transition: opacity 0.35s ease;
+      transition: opacity 0.3s ease;
     }
 
     .whisper-pill.hidden {
@@ -302,31 +324,29 @@
 
     .dock-btn {
       border: 1px solid transparent;
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.06);
       color: var(--text);
       padding: 8px 12px;
       border-radius: 999px;
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
-      transition: all 0.18s ease;
     }
 
     .dock-btn.active, .dock-btn:active {
-      background: linear-gradient(135deg, rgba(34, 243, 255, 0.28), rgba(155, 109, 255, 0.38));
-      border-color: rgba(34, 243, 255, 0.6);
-      box-shadow: 0 0 14px rgba(34, 243, 255, 0.25);
+      background: linear-gradient(135deg, rgba(34, 243, 255, 0.3), rgba(155, 109, 255, 0.4));
+      border-color: rgba(34, 243, 255, 0.65);
     }
 
     /* QR Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 50;
-      background: rgba(4, 3, 14, 0.82);
+      z-index: 60;
+      pointer-events: auto;
+      background: rgba(4, 3, 14, 0.84);
       backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -336,14 +356,13 @@
     .modal-backdrop.open { display: flex; }
 
     .qr-card {
-      width: min(380px, 100%);
+      width: min(370px, 100%);
       background: linear-gradient(180deg, #171336 0%, #0c0a1f 100%);
-      border: 1px solid rgba(34, 243, 255, 0.38);
+      border: 1px solid rgba(34, 243, 255, 0.4);
       border-radius: 24px;
       padding: 22px 20px;
       text-align: center;
       position: relative;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
     }
 
     .close-modal {
@@ -360,104 +379,99 @@
       cursor: pointer;
     }
 
-    .qr-card h2 { font-size: 1.1rem; margin-bottom: 6px; }
-    .qr-card p { font-size: 0.79rem; color: var(--muted); margin-bottom: 14px; line-height: 1.4; }
-
-    .qr-box {
-      background: #fff;
-      padding: 14px;
-      border-radius: 18px;
-      display: inline-flex;
-      margin-bottom: 12px;
-    }
-
-    .qr-box svg { width: 196px; height: 196px; display: block; }
-
+    .qr-card h2 { font-size: 1.08rem; margin-bottom: 6px; }
+    .qr-card p { font-size: 0.78rem; color: var(--muted); margin-bottom: 14px; }
+    .qr-box { background: #fff; padding: 14px; border-radius: 18px; display: inline-flex; margin-bottom: 12px; }
+    .qr-box svg { width: 192px; height: 192px; display: block; }
     .url-input {
-      width: 100%;
-      padding: 9px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(0, 0, 0, 0.38);
-      color: #fff;
-      font-size: 0.78rem;
-      margin-bottom: 10px;
+      width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.4); color: #fff; font-size: 0.78rem; margin-bottom: 10px;
     }
-
     .qr-actions { display: flex; gap: 8px; }
     .qr-btn {
-      flex: 1;
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(34, 243, 255, 0.4);
-      background: rgba(34, 243, 255, 0.14);
-      color: #fff;
-      font-weight: 600;
-      font-size: 0.8rem;
-      cursor: pointer;
+      flex: 1; padding: 10px; border-radius: 10px; border: 1px solid rgba(34, 243, 255, 0.4);
+      background: rgba(34, 243, 255, 0.14); color: #fff; font-weight: 600; font-size: 0.8rem; cursor: pointer;
     }
     .qr-btn.primary { background: linear-gradient(135deg, #1ad9eb, #7048e8); border: none; }
   </style>
 </head>
 <body>
-  <video id="camVideo" autoplay playsinline muted></video>
   <div id="scene-container"></div>
 
-  <!-- 1-Tap AR Entry Gate (Grants Camera + Gyroscope + WebAudio cleanly on iOS & Android) -->
-  <div id="arGate">
-    <div class="gate-orb"></div>
-    <h1>SpaceChico • Mundo AR</h1>
-    <p>Abra um portal dimensional no seu ambiente real, brinque com o Chico na sua mesa, destrua meteoros em 360° e carregue a Super Aurora!</p>
-    <button class="gate-ar-btn" id="startArBtn" type="button">📷 Iniciar Realidade Aumentada</button>
-    <button class="gate-space-btn" id="startSpaceBtn" type="button">🌌 Abrir no Modo Espaço (sem câmera)</button>
-  </div>
+  <!-- Native iOS ARKit 6DoF Surface Fallback -->
+  <model-viewer
+    id="iosArFallback"
+    src="./SpaceChico_Animated.glb"
+    autoplay
+    animation-name="Flutuacao_ZeroG"
+    ar
+    ar-modes="quick-look scene-viewer"
+    ar-scale="auto"
+    ar-placement="floor"
+  ></model-viewer>
 
-  <!-- Top HUD -->
-  <header class="hud-top">
-    <div class="left-badges">
-      <div class="glass-pill">
-        <span class="pulse-dot"></span>
-        <span>Chico AR</span>
+  <!-- WebXR DOM Overlay (Stays visible & interactive on top of true 6DoF surface AR!) -->
+  <div id="xrOverlay">
+    <!-- Start Screen -->
+    <div id="arGate">
+      <div class="gate-orb"></div>
+      <h1>SpaceChico • AR de Superfície</h1>
+      <p>Aponte a câmera para uma <strong>mesa ou chão real</strong> para ancorar a cena 3D completa na superfície — você pode andar ao redor, chegar perto e interagir!</p>
+      <button class="gate-ar-btn" id="startSurfaceArBtn" type="button">📍 Ancorar em uma Mesa / Superfície (AR)</button>
+      <button class="gate-space-btn" id="startPreviewBtn" type="button">🌌 Testar na Tela 3D (sem câmera)</button>
+      <div class="ios-note" id="iosNote">No iPhone, o botão acima abre o rastreamento de mesa nativo ARKit da Apple, ou use "Testar na Tela 3D" para o modo interativo completo.</div>
+    </div>
+
+    <!-- Top HUD -->
+    <header class="hud-top" id="hudTop">
+      <div class="left-badges">
+        <div class="glass-pill">
+          <span class="pulse-dot"></span>
+          <span>Chico AR</span>
+        </div>
+        <div class="glass-pill energy-pill" id="energyBadge">
+          ⚡ <span id="energyCount">0</span>/5
+        </div>
       </div>
-      <div class="glass-pill energy-pill" id="energyBadge" title="Destrua meteoros ou jogue cristais para ativar a Super Aurora!">
-        ⚡ <span id="energyCount">0</span>/5
+
+      <div class="hud-actions">
+        <button class="icon-btn" id="replaceBtn" title="Mudar de mesa/superfície" style="display:none;">📍 Mover</button>
+        <button class="icon-btn" id="scaleBtn" title="Ajustar tamanho na mesa">🔍 1x</button>
+        <button class="icon-btn" id="soundBtn" title="Som">🔇</button>
+        <button class="icon-btn" id="qrBtn" title="QR Code">QR</button>
+      </div>
+    </header>
+
+    <!-- Surface Scanning Helper -->
+    <div id="scanPrompt">
+      <strong id="scanTitle">Escaneando superfície...</strong>
+      <span id="scanSub">Mova o celular devagar apontando para uma mesa bem iluminada ou chão. Quando o anel neon aparecer na mesa, toque para fixar!</span>
+    </div>
+
+    <!-- Bottom Interactive Action Dock -->
+    <div class="hud-bottom" id="hudBottom">
+      <div class="whisper-pill hidden" id="whisperPill"></div>
+
+      <div class="action-dock" id="actionDock">
+        <button class="dock-btn" id="btnTableHole" type="button">🕳️ Buraco na Mesa</button>
+        <button class="dock-btn" id="btnSpawnMeteors" type="button">☄️ Meteoros</button>
+        <button class="dock-btn" id="btnComeClose" type="button">🐾 Dar Oi</button>
+        <button class="dock-btn" id="btnReplayPortal" type="button">↻ Portal</button>
       </div>
     </div>
 
-    <div class="hud-actions">
-      <button class="icon-btn" id="camToggleBtn" title="Alternar Câmera AR / Espaço">📷 AR</button>
-      <button class="icon-btn" id="soundBtn" title="Som">🔇</button>
-      <button class="icon-btn" id="qrBtn" title="QR Code">QR</button>
-    </div>
-  </header>
-
-  <!-- 360° Off-screen Meteor Direction Hints -->
-  <div class="radar-hint left" id="radarLeft">‹ ☄️ Meteoro</div>
-  <div class="radar-hint right" id="radarRight">☄️ Meteoro ›</div>
-
-  <!-- Bottom Interactive Action Dock -->
-  <div class="hud-bottom">
-    <div class="whisper-pill" id="whisperPill">Toque em Iniciar para abrir o Portal...</div>
-
-    <div class="action-dock">
-      <button class="dock-btn" id="btnComeClose" type="button">🐾 Vem cá!</button>
-      <button class="dock-btn" id="btnTableHole" type="button">🕳️ Buraco na Mesa</button>
-      <button class="dock-btn" id="btnSpawnMeteors" type="button">☄️ Meteoros 360°</button>
-      <button class="dock-btn" id="btnReplayPortal" type="button">↻ Portal</button>
-    </div>
-  </div>
-
-  <!-- QR Modal -->
-  <div class="modal-backdrop" id="qrModal" aria-hidden="true">
-    <div class="qr-card">
-      <button class="close-modal" id="closeQrBtn" aria-label="Fechar">×</button>
-      <h2>QR Code • SpaceChico AR</h2>
-      <p>Escaneie no celular para abrir a experiência completa em Realidade Aumentada.</p>
-      <div class="qr-box" id="qrContainer"></div>
-      <input class="url-input" id="qrUrlInput" type="url" spellcheck="false" />
-      <div class="qr-actions">
-        <button class="qr-btn" id="copyUrlBtn" type="button">Copiar Link</button>
-        <button class="qr-btn primary" id="downloadQrBtn" type="button">Baixar PNG</button>
+    <!-- QR Modal -->
+    <div class="modal-backdrop" id="qrModal" aria-hidden="true">
+      <div class="qr-card">
+        <button class="close-modal" id="closeQrBtn" aria-label="Fechar">×</button>
+        <h2>QR Code • SpaceChico AR</h2>
+        <p>Aponte a câmera do celular para ancorar o SpaceChico na sua mesa ou chão.</p>
+        <div class="qr-box" id="qrContainer"></div>
+        <input class="url-input" id="qrUrlInput" type="url" spellcheck="false" />
+        <div class="qr-actions">
+          <button class="qr-btn" id="copyUrlBtn" type="button">Copiar Link</button>
+          <button class="qr-btn primary" id="downloadQrBtn" type="button">Baixar PNG</button>
+        </div>
       </div>
     </div>
   </div>
@@ -465,44 +479,41 @@
   <script type="module">
     import * as THREE from "three";
     import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
     import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
     import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
     import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
     import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
+    // Prevent HUD clicks from triggering WebXR 'select' placement on the table!
+    ["hudTop", "hudBottom", "arGate", "qrModal"].forEach((id) => {
+      const el = document.getElementById(id);
+      el.addEventListener("beforexrselect", (ev) => ev.preventDefault());
+      el.addEventListener("pointerdown", (ev) => ev.stopPropagation());
+    });
+
     // =========================================================================
-    // 1. PROCEDURAL CUTE SCI-FI WEB AUDIO
+    // 1. SYNTHESIZED SCI-FI WEB AUDIO
     // =========================================================================
     class SpaceAudio {
-      constructor() {
-        this.ctx = null;
-        this.enabled = false;
-        this.lastChime = 0;
-      }
-
+      constructor() { this.ctx = null; this.enabled = false; this.lastChime = 0; }
       unlock() {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         if (!this.ctx) this.ctx = new AC();
         if (this.ctx.state === "suspended") this.ctx.resume();
         this.enabled = true;
-        const btn = document.getElementById("soundBtn");
-        btn.textContent = "🔊";
-        btn.classList.add("active");
+        const b = document.getElementById("soundBtn");
+        b.textContent = "🔊";
+        b.classList.add("active");
       }
-
       toggle() {
-        if (!this.ctx) {
-          this.unlock();
-          this.tone(660, 880, 0.12);
-          return;
-        }
+        if (!this.ctx) { this.unlock(); this.tone(660, 880, 0.12); return; }
         this.enabled = !this.enabled;
-        const btn = document.getElementById("soundBtn");
-        btn.textContent = this.enabled ? "🔊" : "🔇";
-        btn.classList.toggle("active", this.enabled);
+        const b = document.getElementById("soundBtn");
+        b.textContent = this.enabled ? "🔊" : "🔇";
+        b.classList.toggle("active", this.enabled);
       }
-
       tone(f0, f1, dur, type = "sine", vol = 0.075) {
         if (!this.enabled || !this.ctx) return;
         const t = this.ctx.currentTime;
@@ -518,7 +529,6 @@
         osc.start(t);
         osc.stop(t + dur + 0.02);
       }
-
       thump() { this.tone(155, 48, 0.14, "triangle", 0.12); }
       burst() {
         this.tone(240, 920, 0.3, "sine", 0.09);
@@ -529,15 +539,11 @@
         this.tone(1720, 340, 0.18, "sine", 0.085);
       }
       purr() {
-        [523, 659, 784, 1046].forEach((f, i) => {
-          setTimeout(() => this.tone(f, f * 1.06, 0.15, "sine", 0.055), i * 65);
-        });
+        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.06, 0.15, "sine", 0.055), i * 65));
       }
       flip() { this.tone(360, 1020, 0.34, "sine", 0.08); }
       auroraFanfare() {
-        [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => {
-          setTimeout(() => this.tone(f, f * 1.03, 0.28, "triangle", 0.07), i * 80);
-        });
+        [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.03, 0.28, "triangle", 0.07), i * 80));
       }
       chime(freq = 860) {
         const now = performance.now();
@@ -546,267 +552,146 @@
         this.tone(freq, freq * 1.22, 0.09, "sine", 0.035);
       }
     }
-
     const sfx = new SpaceAudio();
 
     // =========================================================================
-    // 2. THREE.JS SCENE, CAMERA (AT ORIGIN FOR 360° AR!) & HDR UNREAL BLOOM
+    // 2. THREE.JS + WEBXR 6DOF SURFACE ENGINE
     // =========================================================================
     const container = document.getElementById("scene-container");
-    const camVideo = document.getElementById("camVideo");
     const whisperPill = document.getElementById("whisperPill");
+    const scanPrompt = document.getElementById("scanPrompt");
+    const scanTitle = document.getElementById("scanTitle");
+    const scanSub = document.getElementById("scanSub");
     const energyCountEl = document.getElementById("energyCount");
     const energyBadge = document.getElementById("energyBadge");
-    const radarLeft = document.getElementById("radarLeft");
-    const radarRight = document.getElementById("radarRight");
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.xr.enabled = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const spaceBgColor = new THREE.Color(0x050412);
-    scene.background = spaceBgColor;
+    const previewBg = new THREE.Color(0x060515);
+    scene.background = previewBg;
 
-    // Camera sits at world origin (0, 0, 0) looking around the 360° room!
-    // Main stage sits in front at Z = -3.65 so turning the phone explores 360° naturally!
-    const STAGE_Z = -3.65;
-    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.08, 60);
-    camera.position.set(0, 0.25, 0);
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.04, 50);
+    camera.position.set(0, 1.85, 4.4);
 
+    // OrbitControls for non-AR 3D tabletop preview mode
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 0.95, 0);
+    controls.enableDamping = true;
+    controls.maxPolarAngle = Math.PI * 0.52;
+    controls.minDistance = 1.6;
+    controls.maxDistance = 8.0;
+    controls.enabled = false;
+
+    // Post-processing composer (used in non-XR screen preview; WebXR renders directly to XRWebGLLayer!)
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    // Threshold = 1.05 ensures 8-bit SDR live camera video (<= 1.0) NEVER blurs, while HDR (>1.2) neon glows!
-    const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.68,
-      0.45,
-      1.05
-    );
-    composer.addPass(bloomPass);
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.65, 0.45, 0.92));
     composer.addPass(new OutputPass());
 
-    // =========================================================================
-    // 3. LIVE CAMERA AR BACKGROUND TEXTURE (Proper Aspect-Fit Cover!)
-    // =========================================================================
-    let arCameraActive = false;
-    let videoTexture = null;
-    let mediaStream = null;
-
-    function updateVideoAspectCover() {
-      if (!videoTexture || !camVideo.videoWidth || !camVideo.videoHeight) return;
-      const screenAspect = window.innerWidth / window.innerHeight;
-      const videoAspect = camVideo.videoWidth / camVideo.videoHeight;
-      if (screenAspect < videoAspect) {
-        const rx = screenAspect / videoAspect;
-        videoTexture.repeat.set(rx, 1);
-        videoTexture.offset.set((1 - rx) * 0.5, 0);
-      } else {
-        const ry = videoAspect / screenAspect;
-        videoTexture.repeat.set(1, ry);
-        videoTexture.offset.set(0, (1 - ry) * 0.5);
-      }
-    }
-
-    async function enableCameraAR() {
-      try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          throw new Error("Camera API unavailable");
-        }
-        mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: "environment" },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
-          audio: false
-        });
-        camVideo.srcObject = mediaStream;
-        await camVideo.play();
-
-        videoTexture = new THREE.VideoTexture(camVideo);
-        videoTexture.colorSpace = THREE.SRGBColorSpace;
-        videoTexture.minFilter = THREE.LinearFilter;
-        videoTexture.magFilter = THREE.LinearFilter;
-        camVideo.addEventListener("loadedmetadata", updateVideoAspectCover);
-        updateVideoAspectCover();
-
-        scene.background = videoTexture;
-        starField.visible = false; // Real room replaces star background; floating neon dust stays!
-        arCameraActive = true;
-
-        const btn = document.getElementById("camToggleBtn");
-        btn.textContent = "📷 AR";
-        btn.classList.add("active");
-        return true;
-      } catch (err) {
-        enableSpaceMode();
-        setWhisper("Câmera indisponível neste aparelho — rodando no Modo Espaço 360°!", 4000);
-        return false;
-      }
-    }
-
-    function enableSpaceMode() {
-      if (mediaStream) {
-        mediaStream.getTracks().forEach((t) => t.stop());
-        mediaStream = null;
-      }
-      scene.background = spaceBgColor;
-      starField.visible = true;
-      arCameraActive = false;
-
-      const btn = document.getElementById("camToggleBtn");
-      btn.textContent = "🌌 Espaço";
-      btn.classList.remove("active");
-    }
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xc2bcf0, 1.45));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.85);
+    dirLight.position.set(2, 5, 3);
+    scene.add(dirLight);
 
     // =========================================================================
-    // 4. TRUE 360° W3C DEVICE ORIENTATION QUATERNION + TOUCH PAN FALLBACK
+    // 3. REAL-WORLD SURFACE PLACEMENT RETICLE (WebXR 6DoF Hit-Test Ring!)
     // =========================================================================
-    const zee = new THREE.Vector3(0, 0, 1);
-    const euler = new THREE.Euler();
-    const q0 = new THREE.Quaternion();
-    const q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
-    const rawDeviceQuat = new THREE.Quaternion();
-    const calibYawQuat = new THREE.Quaternion();
-    const targetCamQuat = new THREE.Quaternion();
+    const reticle = new THREE.Group();
+    reticle.matrixAutoUpdate = false;
+    reticle.visible = false;
+    scene.add(reticle);
 
-    let hasGyroData = false;
-    let needsGyroCalibration = true;
-    let manualYaw = 0;
-    let manualPitch = -0.04;
-
-    function requestGyroPermission() {
-      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-        DeviceOrientationEvent.requestPermission().catch(() => {});
-      }
-    }
-
-    window.addEventListener("deviceorientation", (e) => {
-      if (e.alpha == null || e.beta == null || e.gamma == null) return;
-      const alpha = THREE.MathUtils.degToRad(e.alpha);
-      const beta = THREE.MathUtils.degToRad(e.beta);
-      const gamma = THREE.MathUtils.degToRad(e.gamma);
-      const orient = THREE.MathUtils.degToRad(window.screen?.orientation?.angle || window.orientation || 0);
-
-      euler.set(beta, alpha, -gamma, "YXZ");
-      rawDeviceQuat.setFromEuler(euler);
-      rawDeviceQuat.multiply(q1);
-      rawDeviceQuat.multiply(q0.setFromAxisAngle(zee, -orient));
-
-      if (needsGyroCalibration) {
-        // Extract initial horizontal heading so current phone direction faces STAGE_Z (0, 0, -1)
-        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(rawDeviceQuat);
-        if (Math.hypot(fwd.x, fwd.z) > 0.15) {
-          const heading = Math.atan2(fwd.x, -fwd.z);
-          calibYawQuat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), heading);
-          needsGyroCalibration = false;
-        }
-      }
-      hasGyroData = true;
-    });
+    const retOuter = new THREE.Mesh(
+      new THREE.RingGeometry(0.11, 0.14, 48).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x22f3ff, side: THREE.DoubleSide })
+    );
+    const retInner = new THREE.Mesh(
+      new THREE.CircleGeometry(0.045, 32).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x9b6dff, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+    );
+    reticle.add(retOuter, retInner);
 
     // =========================================================================
-    // 5. LIGHTING & STARFIELD (FOR SPACE MODE)
+    // 4. WORLD-ANCHORED STAGE ROOT (Local (0,0,0) = EXACT POINT ON YOUR REAL TABLE!)
     // =========================================================================
-    scene.add(new THREE.AmbientLight(0xb8b2e8, 1.35));
+    const stageRoot = new THREE.Group();
+    stageRoot.visible = false;
+    scene.add(stageRoot);
 
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.75);
-    keyLight.position.set(2.0, 4.0, 2.0);
-    scene.add(keyLight);
+    // Subtle Holographic Anchor Pad lying flat on the table surface (y = 0.003) so anchor feels rock-solid!
+    const anchorPad = new THREE.Mesh(
+      new THREE.RingGeometry(0.66, 0.72, 64).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x22f3ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+    );
+    anchorPad.position.y = 0.003;
+    stageRoot.add(anchorPad);
 
-    const portalLight = new THREE.PointLight(0x22f3ff, 5.5, 9.0, 1.5);
-    portalLight.position.set(0, 2.2, STAGE_Z + 0.3);
-    scene.add(portalLight);
+    // Preview Tabletop Grid (ONLY visible in non-camera 3D Preview Mode so user sees the virtual table!)
+    const previewGrid = new THREE.GridHelper(5, 20, 0x22f3ff, 0x231b4d);
+    previewGrid.position.y = 0.001;
+    previewGrid.visible = false;
+    stageRoot.add(previewGrid);
 
-    const fireflyLight = new THREE.PointLight(0x22f3ff, 3.8, 3.5, 1.7);
-    scene.add(fireflyLight);
+    const stagePortalLight = new THREE.PointLight(0x22f3ff, 3.8, 6.0, 1.5);
+    stagePortalLight.position.set(0, 2.7, 0);
+    stageRoot.add(stagePortalLight);
 
-    // 360° Sphere of Stars (visible in Space Mode)
-    const STAR_COUNT = 650;
-    const starPos = new Float32Array(STAR_COUNT * 3);
-    const starCol = new Float32Array(STAR_COUNT * 3);
-    for (let i = 0; i < STAR_COUNT; i++) {
-      const u = Math.random() * Math.PI * 2;
-      const v = Math.acos(2 * Math.random() - 1);
-      const r = 14 + Math.random() * 12;
-      starPos[i * 3] = r * Math.sin(v) * Math.cos(u);
-      starPos[i * 3 + 1] = r * Math.sin(v) * Math.sin(u);
-      starPos[i * 3 + 2] = r * Math.cos(v);
-      const c = i % 3 === 0 ? new THREE.Color(0x55f6ff) : i % 3 === 1 ? new THREE.Color(0xc29eff) : new THREE.Color(0xffffff);
-      starCol[i * 3] = c.r;
-      starCol[i * 3 + 1] = c.g;
-      starCol[i * 3 + 2] = c.b;
-    }
-    const starsGeo = new THREE.BufferGeometry();
-    starsGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
-    starsGeo.setAttribute("color", new THREE.BufferAttribute(starCol, 3));
-    const starField = new THREE.Points(starsGeo, new THREE.PointsMaterial({
-      size: 0.09,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.9
-    }));
-    scene.add(starField);
+    const fireflyLight = new THREE.PointLight(0x22f3ff, 2.8, 3.0, 1.6);
+    stageRoot.add(fireflyLight);
 
-    // =========================================================================
-    // 6. IDEA 1: CEILING PORTAL + TRACTOR BEAM + SECRET CRATE IN YOUR ROOM
-    // =========================================================================
-    const PORTAL_Y = 2.05;
+    // -------------------------------------------------------------------------
+    // A. Horizontal Dimensional Portal Hovering Directly Above the Table (y = 2.85)
+    // -------------------------------------------------------------------------
+    const PORTAL_Y = 2.85;
     const portalGroup = new THREE.Group();
-    portalGroup.position.set(0, PORTAL_Y, STAGE_Z);
-    portalGroup.rotation.x = 1.25;
-    scene.add(portalGroup);
+    portalGroup.position.set(0, PORTAL_Y, 0);
+    portalGroup.rotation.x = Math.PI * 0.5; // Parallel to table so visible from 360° walking around the table!
+    stageRoot.add(portalGroup);
 
     const portalUniforms = { uTime: { value: 0 }, uOpen: { value: 0 } };
-    const portalShaderMat = new THREE.ShaderMaterial({
-      uniforms: portalUniforms,
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv * 2.0 - 1.0;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform float uTime;
-        uniform float uOpen;
-        varying vec2 vUv;
-        void main() {
-          float r = length(vUv);
-          if (r > 1.0) discard;
-          float a = atan(vUv.y, vUv.x);
-          float s1 = sin(a * 5.0 - r * 13.0 + uTime * 4.5);
-          float s2 = cos(a * 3.0 + r * 9.0 - uTime * 3.2);
-          float ring = smoothstep(0.98, 0.72, r) * smoothstep(0.03, 0.25, r);
-          float core = smoothstep(0.42, 0.0, r);
-          vec3 col = mix(vec3(0.95, 0.42, 2.0), vec3(0.32, 2.05, 2.35), 0.5 + 0.5 * s1);
-          col += vec3(0.3, 1.9, 2.2) * (0.35 * s2 + 0.85 * core);
-          float rim = exp(-pow((r - 0.78) * 7.5, 2.0)) * 1.6;
-          float alpha = clamp((ring * (0.65 + 0.35 * s1) + rim + core * 0.85) * uOpen, 0.0, 1.0);
-          gl_FragColor = vec4(col * 1.35, alpha);
-        }
-      `
-    });
-    const portalDisc = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), portalShaderMat);
+    const portalDisc = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.2, 2.2),
+      new THREE.ShaderMaterial({
+        uniforms: portalUniforms,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `varying vec2 vUv; void main(){ vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+          uniform float uTime; uniform float uOpen; varying vec2 vUv;
+          void main() {
+            float r = length(vUv);
+            if (r > 1.0) discard;
+            float a = atan(vUv.y, vUv.x);
+            float s1 = sin(a * 5.0 - r * 13.0 + uTime * 4.5);
+            float ring = smoothstep(0.98, 0.68, r) * smoothstep(0.03, 0.25, r);
+            float core = smoothstep(0.42, 0.0, r);
+            vec3 col = mix(vec3(0.7, 0.3, 1.5), vec3(0.2, 1.4, 1.7), 0.5 + 0.5 * s1) + vec3(0.2, 1.2, 1.5) * core;
+            float rim = exp(-pow((r - 0.78) * 7.5, 2.0)) * 1.2;
+            gl_FragColor = vec4(col, clamp((ring + rim + core * 0.8) * uOpen, 0.0, 0.95));
+          }
+        `
+      })
+    );
     const portalRim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.94, 0.024, 12, 64),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 2.1, 2.4), transparent: true, blending: THREE.AdditiveBlending })
+      new THREE.TorusGeometry(0.86, 0.024, 12, 64),
+      new THREE.MeshBasicMaterial({ color: 0x22f3ff })
     );
     portalGroup.add(portalDisc, portalRim);
 
-    // Tractor Beam Cone
-    const BEAM_HEIGHT = 3.35;
+    // Vertical Tractor Beam Cylinder dropping straight onto the Table (y = 2.85 -> y = 0.0)
     const beamUniforms = { uTime: { value: 0 }, uPower: { value: 0 } };
     const beamMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.56, 1.08, BEAM_HEIGHT, 36, 1, true),
+      new THREE.CylinderGeometry(0.54, 0.78, PORTAL_Y, 36, 1, true),
       new THREE.ShaderMaterial({
         uniforms: beamUniforms,
         transparent: true,
@@ -817,27 +702,30 @@
         fragmentShader: `
           uniform float uTime; uniform float uPower; varying vec2 vUv;
           void main() {
-            float fade = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.82, vUv.y);
-            float scan = 0.55 + 0.45 * sin(vUv.y * 32.0 + uTime * 5.2);
-            vec3 col = mix(vec3(0.55, 0.3, 1.3), vec3(0.22, 1.6, 1.85), scan);
-            gl_FragColor = vec4(col, fade * (0.08 + 0.07 * scan) * uPower);
+            float fade = smoothstep(0.0, 0.2, vUv.y) * smoothstep(1.0, 0.85, vUv.y);
+            float scan = 0.55 + 0.45 * sin(vUv.y * 30.0 + uTime * 5.2);
+            vec3 col = mix(vec3(0.5, 0.25, 1.0), vec3(0.15, 0.95, 1.1), scan);
+            gl_FragColor = vec4(col, fade * (0.11 + 0.09 * scan) * uPower);
           }
         `
       })
     );
-    beamMesh.position.set(0, PORTAL_Y - BEAM_HEIGHT * 0.5, STAGE_Z);
-    scene.add(beamMesh);
+    beamMesh.position.set(0, PORTAL_Y * 0.5, 0);
+    stageRoot.add(beamMesh);
 
-    // Secret Containment Crate
+    // -------------------------------------------------------------------------
+    // B. Secret Containment Crate (Descends onto Table Hover at local y = 0.95)
+    // -------------------------------------------------------------------------
+    const HOVER_Y = 0.98;
     const crateRoot = new THREE.Group();
-    crateRoot.position.set(0, 0.15, STAGE_Z);
-    scene.add(crateRoot);
+    crateRoot.position.set(0, HOVER_Y, 0);
+    stageRoot.add(crateRoot);
 
-    const hullMat = new THREE.MeshStandardMaterial({ color: 0x1e163d, metalness: 0.78, roughness: 0.25 });
-    const trimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 2.1, 2.4) });
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0x1e163d, metalness: 0.75, roughness: 0.28 });
+    const trimMat = new THREE.MeshBasicMaterial({ color: 0x22f3ff });
     const crateBackCore = new THREE.Mesh(
       new THREE.BoxGeometry(1.12, 1.44, 0.08),
-      new THREE.MeshBasicMaterial({ color: 0x030208 })
+      new THREE.MeshBasicMaterial({ color: 0x04030c })
     );
     crateBackCore.position.set(0, 0, -0.50);
     crateRoot.add(crateBackCore);
@@ -857,91 +745,64 @@
       crateRoot.add(g);
       cratePanels.push(g);
     }
-    addCratePanel(0.56, 1.44, 0.08, new THREE.Vector3(-0.285, 0, 0.52), new THREE.Vector3(-1.8, 0.3, -1.3), new THREE.Vector3(0.4, -0.9, 0.5), -1);
-    addCratePanel(0.56, 1.44, 0.08, new THREE.Vector3(0.285, 0, 0.52), new THREE.Vector3(1.8, -0.25, -1.4), new THREE.Vector3(-0.4, 0.9, -0.5), 1);
-    addCratePanel(0.08, 1.38, 0.98, new THREE.Vector3(-0.56, 0, 0), new THREE.Vector3(-2.1, 0.65, -1.7), new THREE.Vector3(0.6, 0.5, -0.7), 0);
-    addCratePanel(0.08, 1.38, 0.98, new THREE.Vector3(0.56, 0, 0), new THREE.Vector3(2.1, -0.55, -1.7), new THREE.Vector3(-0.5, -0.6, 0.6), 0);
-    addCratePanel(1.16, 0.09, 1.08, new THREE.Vector3(0, 0.74, 0), new THREE.Vector3(-0.8, 1.55, -1.8), new THREE.Vector3(-0.8, 0.3, 0.4), 0);
-    addCratePanel(1.16, 0.09, 1.08, new THREE.Vector3(0, -0.74, 0), new THREE.Vector3(0.85, -1.1, -1.6), new THREE.Vector3(0.7, -0.4, -0.5), 0);
+    addCratePanel(0.56, 1.44, 0.08, new THREE.Vector3(-0.285, 0, 0.52), new THREE.Vector3(-1.45, 0.35, -1.0), new THREE.Vector3(0.4, -0.9, 0.5), -1);
+    addCratePanel(0.56, 1.44, 0.08, new THREE.Vector3(0.285, 0, 0.52), new THREE.Vector3(1.45, 0.25, -1.0), new THREE.Vector3(-0.4, 0.9, -0.5), 1);
+    addCratePanel(0.08, 1.38, 0.98, new THREE.Vector3(-0.56, 0, 0), new THREE.Vector3(-1.6, 0.55, -0.6), new THREE.Vector3(0.6, 0.5, -0.7), 0);
+    addCratePanel(0.08, 1.38, 0.98, new THREE.Vector3(0.56, 0, 0), new THREE.Vector3(1.6, 0.45, -0.6), new THREE.Vector3(-0.5, -0.6, 0.6), 0);
+    addCratePanel(1.16, 0.09, 1.08, new THREE.Vector3(0, 0.74, 0), new THREE.Vector3(-0.6, 1.15, -1.2), new THREE.Vector3(-0.8, 0.3, 0.4), 0);
+    addCratePanel(1.16, 0.09, 1.08, new THREE.Vector3(0, -0.74, 0), new THREE.Vector3(0.6, -0.45, -1.2), new THREE.Vector3(0.7, -0.4, -0.5), 0);
 
-    // =========================================================================
-    // 7. IDEA 2: 3D HOLOGRAPHIC HOLE IN YOUR REAL TABLE / FLOOR (Stencil/Depth Occluder!)
-    // =========================================================================
-    const TABLE_Y = -1.25;
+    // -------------------------------------------------------------------------
+    // C. 3D Holographic Hole Dug RIGHT INTO YOUR REAL TABLE (local y = 0.0!)
+    // -------------------------------------------------------------------------
     const tableHoleGroup = new THREE.Group();
-    tableHoleGroup.position.set(0, TABLE_Y, STAGE_Z + 0.15);
+    tableHoleGroup.position.set(0, 0.004, 0);
     tableHoleGroup.scale.setScalar(0.001);
     tableHoleGroup.visible = false;
-    scene.add(tableHoleGroup);
+    stageRoot.add(tableHoleGroup);
 
-    // Depth-only mask around the hole so the real table video hides the outer shaft walls!
-    const occluderMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true });
-    const occluderRing = new THREE.Mesh(new THREE.RingGeometry(0.72, 2.8, 48), occluderMat);
-    occluderRing.rotation.x = -Math.PI * 0.5;
+    // Depth-buffer occluder ring on y = 0: hides subterranean tunnel & Chico's lower body under your real table!
+    const occluderRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.68, 3.2, 48).rotateX(-Math.PI * 0.5),
+      new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true })
+    );
     occluderRing.renderOrder = 1;
     tableHoleGroup.add(occluderRing);
 
-    // Deep subterranean sci-fi tunnel going 1.6m DOWN inside your table!
-    const shaftGeo = new THREE.CylinderGeometry(0.72, 0.52, 1.65, 36, 1, false);
-    const shaftMat = new THREE.MeshStandardMaterial({
-      color: 0x0e0a24,
-      roughness: 0.4,
-      metalness: 0.6,
-      side: THREE.BackSide
-    });
-    const shaftMesh = new THREE.Mesh(shaftGeo, shaftMat);
+    const shaftMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.68, 0.48, 1.65, 36, 1, false),
+      new THREE.MeshStandardMaterial({ color: 0x0d0922, roughness: 0.4, metalness: 0.6, side: THREE.BackSide })
+    );
     shaftMesh.position.y = -0.825;
     shaftMesh.renderOrder = 2;
     tableHoleGroup.add(shaftMesh);
 
-    // Glowing depth rings inside the table pit + glowing rim on the table surface
     const holeRim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.73, 0.026, 12, 56),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 2.2, 2.5) })
+      new THREE.TorusGeometry(0.69, 0.028, 12, 56).rotateX(Math.PI * 0.5),
+      new THREE.MeshBasicMaterial({ color: 0x22f3ff })
     );
-    holeRim.rotation.x = Math.PI * 0.5;
     holeRim.renderOrder = 3;
     tableHoleGroup.add(holeRim);
 
     for (let i = 1; i <= 3; i++) {
-      const innerRing = new THREE.Mesh(
-        new THREE.TorusGeometry(0.70 - i * 0.05, 0.014, 8, 48),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 1.4, 2.2) })
+      const ir = new THREE.Mesh(
+        new THREE.TorusGeometry(0.66 - i * 0.05, 0.015, 8, 48).rotateX(Math.PI * 0.5),
+        new THREE.MeshBasicMaterial({ color: 0x9b6dff })
       );
-      innerRing.rotation.x = Math.PI * 0.5;
-      innerRing.position.y = -i * 0.38;
-      innerRing.renderOrder = 3;
-      tableHoleGroup.add(innerRing);
+      ir.position.y = -i * 0.38;
+      ir.renderOrder = 3;
+      tableHoleGroup.add(ir);
     }
 
-    // Tossable Table Energy Crystals (Idea 2 interaction!)
-    const tableCrystals = [];
-    const crystalGeo = new THREE.OctahedronGeometry(0.11, 0);
-    const crystalMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 2.2, 1.9) });
-
-    function spawnTableCrystal(worldPos) {
-      const mesh = new THREE.Mesh(crystalGeo, crystalMat);
-      mesh.position.copy(worldPos);
-      scene.add(mesh);
-      tableCrystals.push({ mesh, age: 0 });
-      spawnBurst(worldPos, 16, 1.1, [0x22f3ff, 0xfff07c]);
-      sfx.chime(980);
-    }
-
-    // =========================================================================
-    // 8. IDEAS 3 & 5: 360° FLOATING METEORS / STAR BUBBLES + 5/5 SUPER AURORA!
-    // =========================================================================
+    // -------------------------------------------------------------------------
+    // D. Orbiting Meteors, Table Crystals, Firefly & Particles (all in stageRoot!)
+    // -------------------------------------------------------------------------
     const meteors = [];
-    const meteorCoreGeo = new THREE.IcosahedronGeometry(0.17, 1);
-    const meteorBubbleGeo = new THREE.SphereGeometry(0.26, 18, 18);
+    const meteorCoreGeo = new THREE.IcosahedronGeometry(0.16, 1);
+    const meteorBubbleGeo = new THREE.SphereGeometry(0.25, 16, 16);
 
     function spawnMeteorWave(count = 5) {
-      // Clear excessive old ones
-      while (meteors.length > 6) {
-        const old = meteors.shift();
-        scene.remove(old.group);
-      }
-
+      while (meteors.length > 6) stageRoot.remove(meteors.shift().group);
       for (let i = 0; i < count; i++) {
         const g = new THREE.Group();
         const isPurple = i % 2 === 1;
@@ -950,121 +811,109 @@
           new THREE.MeshStandardMaterial({
             color: isPurple ? 0x5c36b8 : 0x1b6e8c,
             emissive: isPurple ? new THREE.Color(0x9b5cff) : new THREE.Color(0x22f3ff),
-            emissiveIntensity: 1.55,
-            roughness: 0.25,
-            metalness: 0.4
+            emissiveIntensity: 1.35,
+            roughness: 0.25
           })
         );
         const bubble = new THREE.Mesh(
           meteorBubbleGeo,
           new THREE.MeshBasicMaterial({
-            color: isPurple ? new THREE.Color(0.9, 0.45, 1.9) : new THREE.Color(0.25, 1.7, 2.0),
+            color: isPurple ? 0x9b6dff : 0x22f3ff,
             transparent: true,
-            opacity: 0.28,
+            opacity: 0.32,
             blending: THREE.AdditiveBlending,
             depthWrite: false
           })
         );
         g.add(core, bubble);
 
-        // Spread in wide arc/360° around the user's room!
-        // First 2 within front ~90° so immediately visible, remaining 3 wider (-145° to +145°) to encourage turning phone!
-        const angle = i < 2
-          ? (i === 0 ? -0.52 : 0.55) + (Math.random() - 0.5) * 0.25
-          : (Math.random() - 0.5) * 3.6;
-        const radius = 3.1 + Math.random() * 0.9;
-        const y = -0.35 + Math.random() * 1.55;
-
-        g.position.set(Math.sin(angle) * radius, y, -Math.cos(angle) * radius);
-        g.userData = {
-          baseAngle: angle,
-          radius,
-          baseY: y,
-          seed: Math.random() * 6.28,
-          core
-        };
-        scene.add(g);
+        const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+        const radius = 1.45 + Math.random() * 0.55;
+        const y = 0.65 + Math.random() * 1.35;
+        g.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+        g.userData = { baseAngle: angle, radius, baseY: y, seed: Math.random() * 6.28, core };
+        stageRoot.add(g);
         meteors.push({ group: g });
       }
     }
 
-    // =========================================================================
-    // 9. FIREFLY ORB + PARTICLES + RAYGUN LASER + AURORA RIBBONS
-    // =========================================================================
-    const fireflyGroup = new THREE.Group();
-    const fireflyCore = new THREE.Mesh(
-      new THREE.SphereGeometry(0.068, 18, 18),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 2.3, 2.6) })
-    );
-    const fireflyHalo = new THREE.Mesh(
-      new THREE.SphereGeometry(0.15, 18, 18),
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(0.2, 1.4, 1.8),
-        transparent: true,
-        opacity: 0.4,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    fireflyGroup.add(fireflyCore, fireflyHalo);
-    scene.add(fireflyGroup);
+    // Tossable Table Crystals (land at local y = 0.12 right on your real table!)
+    const tableCrystals = [];
+    const crystalGeo = new THREE.OctahedronGeometry(0.12, 0);
+    const crystalMat = new THREE.MeshBasicMaterial({ color: 0x45ffdf });
 
-    // Particle Pool (320 HDR bloom particles for bursts, trails, and 5/5 Super Aurora!)
-    const MAX_PARTICLES = 320;
+    function spawnTableCrystal(localPos) {
+      const mesh = new THREE.Mesh(crystalGeo, crystalMat);
+      mesh.position.copy(localPos);
+      mesh.position.y = 0.12;
+      stageRoot.add(mesh);
+      tableCrystals.push({ mesh, age: 0 });
+      spawnBurst(localPos, 18, 1.2, [0x22f3ff, 0xffe46b]);
+      sfx.chime(980);
+    }
+
+    // Firefly Orb (in stageRoot local space)
+    const fireflyGroup = new THREE.Group();
+    fireflyGroup.add(
+      new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 16), new THREE.MeshBasicMaterial({ color: 0x88ffff })),
+      new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), new THREE.MeshBasicMaterial({
+        color: 0x22f3ff, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false
+      }))
+    );
+    stageRoot.add(fireflyGroup);
+
+    // Particle Pool (in stageRoot local space so particles scale cleanly with table scale!)
+    const MAX_PARTICLES = 280;
     const pPositions = new Float32Array(MAX_PARTICLES * 3);
     const pColors = new Float32Array(MAX_PARTICLES * 3);
     const particlePool = Array.from({ length: MAX_PARTICLES }, () => ({
       life: 0, maxLife: 1, pos: new THREE.Vector3(), vel: new THREE.Vector3(), col: new THREE.Color()
     }));
-    for (let i = 0; i < MAX_PARTICLES; i++) pPositions[i * 3 + 2] = -999;
+    for (let i = 0; i < MAX_PARTICLES; i++) pPositions[i * 3 + 1] = -999;
 
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
     pGeo.setAttribute("color", new THREE.BufferAttribute(pColors, 3));
     const particlePoints = new THREE.Points(pGeo, new THREE.PointsMaterial({
-      size: 0.11,
+      size: 0.055,
       vertexColors: true,
       transparent: true,
       opacity: 0.95,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     }));
-    scene.add(particlePoints);
+    stageRoot.add(particlePoints);
 
     let pCursor = 0;
-    function spawnParticle(pos, vel, hexColor, maxLife = 1.0) {
+    function spawnParticle(localPos, localVel, hexColor, maxLife = 1.0) {
       const p = particlePool[pCursor];
       pCursor = (pCursor + 1) % MAX_PARTICLES;
-      p.pos.copy(pos);
-      p.vel.copy(vel);
-      p.col.set(hexColor).multiplyScalar(2.0);
+      p.pos.copy(localPos);
+      p.vel.copy(localVel);
+      p.col.set(hexColor).multiplyScalar(1.6);
       p.maxLife = maxLife;
       p.life = maxLife;
     }
 
-    function spawnBurst(origin, count = 36, speed = 2.0, palette = [0x22f3ff, 0x9b6dff, 0xffe46b]) {
+    function spawnBurst(localOrigin, count = 34, speed = 1.8, palette = [0x22f3ff, 0x9b6dff, 0xffe46b]) {
       for (let i = 0; i < count; i++) {
         const u = Math.random() * Math.PI * 2;
         const v = Math.acos(2 * Math.random() - 1);
         const r = (0.35 + 0.65 * Math.random()) * speed;
         spawnParticle(
-          origin,
+          localOrigin,
           new THREE.Vector3(r * Math.sin(v) * Math.cos(u), r * Math.sin(v) * Math.sin(u), r * Math.cos(v)),
           palette[i % palette.length],
-          0.8 + Math.random() * 0.75
+          0.75 + Math.random() * 0.7
         );
       }
     }
 
-    // Laser Beam
+    // Laser Beam in World Space (connects RaygunTip world pos to target world pos cleanly at any scale!)
     const laserMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(0.5, 2.5, 2.8),
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
+      color: 0x55ffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false
     });
-    const laserGeo = new THREE.CylinderGeometry(0.025, 0.036, 1.0, 12);
+    const laserGeo = new THREE.CylinderGeometry(0.008, 0.012, 1.0, 10);
     laserGeo.translate(0, 0.5, 0);
     laserGeo.rotateX(Math.PI * 0.5);
     const laserMesh = new THREE.Mesh(laserGeo, laserMat);
@@ -1072,11 +921,11 @@
     scene.add(laserMesh);
 
     // =========================================================================
-    // 10. LOAD ARTICULATED SPACECHICO
+    // 5. LOAD ARTICULATED SPACECHICO INTO STAGE ROOT
     // =========================================================================
     const chicoAnchor = new THREE.Group();
-    chicoAnchor.position.set(0, 0.1, STAGE_Z);
-    scene.add(chicoAnchor);
+    chicoAnchor.position.set(0, HOVER_Y, 0);
+    stageRoot.add(chicoAnchor);
 
     const joints = {};
     const bodyMaterials = [];
@@ -1089,7 +938,6 @@
       const rootNode = model.getObjectByName("SpaceChico_Root") || model;
       rootNode.scale.setScalar(0.88);
       model.position.set(0, -0.68, 0);
-      // Render order above depth-occluder so Chico smoothly emerges from the Table Hole!
       model.traverse((c) => { if (c.isMesh) c.renderOrder = 4; });
       chicoAnchor.add(model);
 
@@ -1111,7 +959,7 @@
         const m = child.material;
         if (m.name === "Mat_CyanGlow" || m.name === "Mat_CyanHalo" || m.name === "Mat_CyanAura") {
           m.emissive = new THREE.Color(0x22f3ff);
-          m.emissiveIntensity = m.name === "Mat_CyanGlow" ? 2.35 : 1.45;
+          m.emissiveIntensity = m.name === "Mat_CyanGlow" ? 2.1 : 1.35;
           if (m.name === "Mat_CyanGlow") cyanGlowMat = m;
         } else if (m.name === "Mat_EyeYellow") {
           m.emissive = new THREE.Color(0xdcf542);
@@ -1119,7 +967,7 @@
           eyeYellowMat = m;
         } else if (m.name === "Mat_PureWhiteEmissive") {
           m.emissive = new THREE.Color(0xffffff);
-          m.emissiveIntensity = 1.25;
+          m.emissiveIntensity = 1.15;
         } else if (m.name === "Mat_Glass") {
           m.roughness = 0.04;
           m.metalness = 0.14;
@@ -1129,53 +977,63 @@
           bodyMaterials.push({ mat: m, baseColor: m.color.clone() });
         }
       });
-
       chicoLoaded = true;
     });
 
     // =========================================================================
-    // 11. UNIFIED AR STATE MACHINE (COMBINING ALL 5 IDEAS!)
+    // 6. STATE & WEBXR HIT-TEST SESSION MANAGEMENT
     // =========================================================================
+    const SCALE_PRESETS = [
+      { label: "🔍 1x", val: 0.24 },   // ~34cm tabletop diorama (Default!)
+      { label: "🔍 1.8x", val: 0.44 }, // ~62cm large table / chair
+      { label: "🔍 3x", val: 0.75 },   // ~1.05m floor astronaut!
+      { label: "🔍 0.6x", val: 0.15 }  // ~21cm mini desk pet!
+    ];
+    let scalePresetIdx = 0;
+
     const state = {
-      started: false,
+      inXR: false,
+      surfaceAnchored: false,
       storyTime: 0,
       crateOpened: false,
       burstTime: -1,
+      arScale: SCALE_PRESETS[0].val,
 
-      // Chico world positioning & special modes
-      chicoPos: new THREE.Vector3(0, 0.08, STAGE_Z),
-      chicoTargetPos: new THREE.Vector3(0, 0.08, STAGE_Z),
-      comeCloseActive: false,     // Idea 4: Chico flies right up to your camera lens!
-      tableHoleActive: false,     // Idea 2: Holographic Hole on Table + Chico peeks out of it!
+      // Local coordinates inside stageRoot!
+      chicoLocalPos: new THREE.Vector3(0, HOVER_Y, 0),
+      chicoTargetLocal: new THREE.Vector3(0, HOVER_Y, 0),
+      waveHelloTimer: 0,
+      tableHoleActive: false,
       tablePeekTimer: 0,
 
-      // Energy & 5/5 Super Aurora (Ideas 3 & 5)
       energy: 0,
       auroraTimer: 0,
 
-      // Firefly & Finger Drag
       pointerDown: false,
       dragging: false,
-      dragStartClient: { x: 0, y: 0, time: 0 },
+      downClient: { x: 0, y: 0, time: 0 },
       pointerNDC: new THREE.Vector2(),
-      fingerWorld: new THREE.Vector3(0.4, 0.25, STAGE_Z + 0.85),
-      orbPos: new THREE.Vector3(0.3, 0.2, STAGE_Z + 0.8),
-      orbTarget: new THREE.Vector3(0.3, 0.2, STAGE_Z + 0.8),
+      fingerLocal: new THREE.Vector3(0.4, 1.1, 0.5),
+
+      orbLocal: new THREE.Vector3(0.4, 1.1, 0.5),
+      orbTargetLocal: new THREE.Vector3(0.4, 1.1, 0.5),
       orbAlive: false,
       orbRespawn: 0,
 
-      // Chico reactions
       purrTimer: 0,
       flipTimer: 0,
       laserTimer: 0,
-      laserTarget: new THREE.Vector3(),
-      aimYawOffset: 0,
+      laserWorldTarget: new THREE.Vector3(),
+      aimLocalYaw: 0,
       blinkTimer: 0,
       nextBlink: 1.8,
       headYaw: 0,
       headPitch: 0,
       pupilScale: 1.0
     };
+
+    let hitTestSource = null;
+    let xrSession = null;
 
     function setWhisper(msg, ms = 0) {
       whisperPill.textContent = msg;
@@ -1184,36 +1042,27 @@
       if (ms > 0) setWhisper._t = setTimeout(() => whisperPill.classList.add("hidden"), ms);
     }
 
-    function addEnergy(amount = 1) {
-      state.energy += amount;
+    function addEnergy(n = 1) {
+      state.energy += n;
       if (state.energy >= 5) {
         state.energy = 0;
-        triggerSuperAurora();
+        state.auroraTimer = 3.8;
+        state.flipTimer = 1.15;
+        sfx.auroraFanfare();
+        setWhisper("🌌 SUPER AURORA NA MESA 5/5 ATIVADA!! ✨", 4200);
+        setTimeout(() => { if (meteors.length < 2) spawnMeteorWave(5); }, 3200);
       }
       energyCountEl.textContent = String(state.energy);
       energyBadge.classList.add("surge");
-      setTimeout(() => energyBadge.classList.remove("surge"), 320);
-    }
-
-    function triggerSuperAurora() {
-      state.auroraTimer = 3.8;
-      state.flipTimer = 1.15;
-      sfx.auroraFanfare();
-      setWhisper("🌌 SUPER AURORA ESPACIAL 5/5 ATIVADA!! ✨", 4200);
-      // Spawn new wave of meteors after celebration
-      setTimeout(() => {
-        if (meteors.length < 2) spawnMeteorWave(5);
-      }, 3200);
+      setTimeout(() => energyBadge.classList.remove("surge"), 300);
     }
 
     function startPortalEntrance() {
-      state.started = true;
       state.storyTime = 0;
       state.crateOpened = false;
       state.burstTime = -1;
       state.orbAlive = false;
-      state.comeCloseActive = false;
-      document.getElementById("btnComeClose").classList.remove("active");
+      state.tablePeekTimer = 0;
 
       crateRoot.visible = true;
       crateBackCore.visible = true;
@@ -1221,7 +1070,7 @@
         p.position.copy(p.userData.basePos);
         p.rotation.set(0, 0, 0);
       }
-      setWhisper("Olhe! Fenda dimensional se abrindo na sua frente...");
+      setWhisper("Portal ancorado na superfície! A caixa está descendo...", 3600);
     }
 
     function triggerCrateBurst() {
@@ -1233,65 +1082,234 @@
       for (const item of bodyMaterials) item.mat.color.copy(item.baseColor);
       if (eyeYellowMat) eyeYellowMat.emissiveIntensity = 0.75;
 
-      spawnBurst(new THREE.Vector3(0, 0.15, STAGE_Z + 0.4), 56, 2.4);
+      spawnBurst(new THREE.Vector3(0, HOVER_Y, 0.3), 50, 2.2);
       sfx.burst();
 
       state.orbAlive = true;
-      state.orbPos.set(0.1, 0.2, STAGE_Z + 0.55);
-      state.chicoPos.set(0, 0.08, STAGE_Z);
+      state.orbLocal.set(0.35, HOVER_Y + 0.15, 0.55);
+      state.chicoLocalPos.set(0, HOVER_Y, 0);
 
-      // Automatically open initial 360° Meteor Wave so room feels alive immediately!
       if (meteors.length === 0) spawnMeteorWave(5);
-
-      setWhisper("Vire o celular pelo ambiente! Toque nos meteoros ☄️, no Chico ou arraste a luz!", 6500);
+      setWhisper("Ancorado na mesa! Ande ao redor, toque nos meteoros, na mesa ou no Chico!", 6000);
     }
 
+    function placeStageAtReticle() {
+      if (!reticle.visible) return;
+      stageRoot.position.setFromMatrixPosition(reticle.matrix);
+
+      // Rotate stageRoot horizontally so Chico initially faces toward the user's phone!
+      const xrCam = renderer.xr.getCamera();
+      const camPos = new THREE.Vector3().setFromMatrixPosition(xrCam.matrixWorld);
+      const yaw = Math.atan2(camPos.x - stageRoot.position.x, camPos.z - stageRoot.position.z);
+      stageRoot.rotation.set(0, yaw, 0);
+      stageRoot.scale.setScalar(state.arScale);
+      stageRoot.visible = true;
+
+      reticle.visible = false;
+      state.surfaceAnchored = true;
+      scanPrompt.classList.remove("show");
+      document.getElementById("replaceBtn").style.display = "inline-flex";
+
+      sfx.burst();
+      startPortalEntrance();
+    }
+
+    // Check WebXR immersive-ar support on startup
+    let webXrArSupported = false;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (isIOS) {
+      document.getElementById("iosNote").style.display = "block";
+    }
+    if (navigator.xr && navigator.xr.isSessionSupported) {
+      navigator.xr.isSessionSupported("immersive-ar").then((ok) => {
+        webXrArSupported = ok;
+      }).catch(() => {});
+    }
+
+    async function launchSurfaceAR() {
+      sfx.unlock();
+
+      if (webXrArSupported && navigator.xr) {
+        try {
+          xrSession = await navigator.xr.requestSession("immersive-ar", {
+            requiredFeatures: ["hit-test"],
+            optionalFeatures: ["dom-overlay"],
+            domOverlay: { root: document.getElementById("xrOverlay") }
+          });
+
+          renderer.xr.setReferenceSpaceType("local");
+          await renderer.xr.setSession(xrSession);
+
+          const viewerSpace = await xrSession.requestReferenceSpace("viewer");
+          hitTestSource = await xrSession.requestHitTestSource({ space: viewerSpace });
+
+          document.body.classList.add("xr-presenting");
+          scene.background = null;
+          renderer.setClearColor(0x000000, 0);
+          previewGrid.visible = false;
+          controls.enabled = false;
+
+          state.inXR = true;
+          state.surfaceAnchored = false;
+          stageRoot.visible = false;
+          particlePoints.material.size = 0.022; // Crisp real-world meter particle size in AR!
+
+          document.getElementById("arGate").classList.add("hidden");
+          scanPrompt.classList.add("show");
+
+          xrSession.addEventListener("select", () => {
+            if (!state.surfaceAnchored && reticle.visible) {
+              placeStageAtReticle();
+            }
+          });
+
+          xrSession.addEventListener("end", () => {
+            hitTestSource = null;
+            xrSession = null;
+            state.inXR = false;
+            reticle.visible = false;
+            scanPrompt.classList.remove("show");
+            document.body.classList.remove("xr-presenting");
+            document.getElementById("replaceBtn").style.display = "none";
+            enterScreenPreviewMode();
+          });
+          return;
+        } catch (err) {
+          console.warn("WebXR session error:", err);
+        }
+      }
+
+      // Fallback on iOS Safari: launch Apple ARKit Quick Look 6DoF Table Anchor!
+      const mv = document.getElementById("iosArFallback");
+      if (isIOS && mv && mv.activateAR) {
+        mv.activateAR();
+        return;
+      }
+
+      // Desktop / non-WebXR browser fallback: Virtual Tabletop 3D Preview
+      enterScreenPreviewMode();
+      setWhisper("Seu navegador não tem WebXR ARCore — exibindo Mesa Virtual 3D!", 4500);
+    }
+
+    function enterScreenPreviewMode() {
+      document.getElementById("arGate").classList.add("hidden");
+      scene.background = previewBg;
+      previewGrid.visible = true;
+      controls.enabled = true;
+      particlePoints.material.size = 0.075;
+
+      stageRoot.position.set(0, 0, 0);
+      stageRoot.rotation.set(0, 0, 0);
+      stageRoot.scale.setScalar(1.0);
+      stageRoot.visible = true;
+      state.surfaceAnchored = true;
+      startPortalEntrance();
+    }
+
+    document.getElementById("startSurfaceArBtn").addEventListener("click", launchSurfaceAR);
+    document.getElementById("startPreviewBtn").addEventListener("click", () => {
+      sfx.unlock();
+      enterScreenPreviewMode();
+    });
+
+    // Move to another table/surface button
+    document.getElementById("replaceBtn").addEventListener("click", () => {
+      if (!state.inXR) return;
+      state.surfaceAnchored = false;
+      stageRoot.visible = false;
+      scanTitle.textContent = "Escolha o novo lugar!";
+      scanSub.textContent = "Aponte o anel neon para a nova mesa ou superfície e toque para fixar.";
+      scanPrompt.classList.add("show");
+    });
+
+    // Scale preset button (also supports 2-finger pinch!)
+    const scaleBtn = document.getElementById("scaleBtn");
+    scaleBtn.addEventListener("click", () => {
+      scalePresetIdx = (scalePresetIdx + 1) % SCALE_PRESETS.length;
+      state.arScale = SCALE_PRESETS[scalePresetIdx].val;
+      scaleBtn.textContent = SCALE_PRESETS[scalePresetIdx].label;
+      if (state.inXR && state.surfaceAnchored) {
+        stageRoot.scale.setScalar(state.arScale);
+      }
+    });
+
+    document.getElementById("soundBtn").addEventListener("click", () => sfx.toggle());
+
     // =========================================================================
-    // 12. INTERACTIVE TOUCH, RAYCASTING (METEORS, CHICO, TABLE CRYSTALS, ORB)
+    // 7. 6DOF SURFACE RAYCASTING, DRAGGING & PINCH-TO-SCALE ON THE TABLE
     // =========================================================================
     const raycaster = new THREE.Raycaster();
-    const tablePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TABLE_Y);
+    const worldTablePlane = new THREE.Plane();
+    const tmpWorldVec = new THREE.Vector3();
+    let pinchStartDist = 0;
+    let pinchStartScale = 0.24;
+    const activeTouches = new Map();
 
-    function computeFingerInFrontOfCamera(clientX, clientY) {
-      state.pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
-      state.pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(state.pointerNDC, camera);
-      const dist = state.comeCloseActive ? 1.35 : 2.85;
-      raycaster.ray.at(dist, state.fingerWorld);
+    function getActiveCamera() {
+      return renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
     }
 
-    function shootLaserAt(worldTarget, hitMeteorIndex = -1) {
-      state.laserTimer = 0.38;
-      state.laserTarget.copy(worldTarget);
-      // Turn Chico horizontally toward the target anywhere in 360°!
-      const dirX = worldTarget.x - chicoAnchor.position.x;
-      const dirZ = worldTarget.z - chicoAnchor.position.z;
-      state.aimYawOffset = Math.atan2(dirX, dirZ);
+    function updateFingerOnStage(clientX, clientY) {
+      const actCam = getActiveCamera();
+      actCam.updateMatrixWorld();
+      state.pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+      state.pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(state.pointerNDC, actCam);
 
-      sfx.pew();
-      spawnBurst(worldTarget, 46, 2.3, [0x22f3ff, 0xffffff, 0x9b6dff, 0xffe46b]);
-
-      if (hitMeteorIndex >= 0) {
-        const m = meteors[hitMeteorIndex];
-        scene.remove(m.group);
-        meteors.splice(hitMeteorIndex, 1);
-        addEnergy(1);
-        if (state.auroraTimer <= 0) {
-          setWhisper(`PEW! Meteoro cristalizado! ⚡ (${state.energy}/5)`, 2200);
-        }
-        if (meteors.length === 0 && state.auroraTimer <= 0) {
-          setTimeout(() => spawnMeteorWave(5), 1400);
-        }
+      // Intersect horizontal plane passing through Chico's hover height above the anchored table!
+      const hoverWorldY = stageRoot.position.y + HOVER_Y * stageRoot.scale.y;
+      worldTablePlane.set(new THREE.Vector3(0, 1, 0), -hoverWorldY);
+      if (raycaster.ray.intersectPlane(worldTablePlane, tmpWorldVec)) {
+        stageRoot.worldToLocal(tmpWorldVec);
+        tmpWorldVec.x = THREE.MathUtils.clamp(tmpWorldVec.x, -2.0, 2.0);
+        tmpWorldVec.z = THREE.MathUtils.clamp(tmpWorldVec.z, -2.0, 2.0);
+        tmpWorldVec.y = HOVER_Y + 0.15;
+        state.fingerLocal.copy(tmpWorldVec);
       }
     }
 
-    renderer.domElement.addEventListener("pointerdown", (e) => {
-      if (!state.started) return;
+    function shootLaserAtWorld(worldTarget, hitMeteorIndex = -1) {
+      state.laserTimer = 0.36;
+      state.laserWorldTarget.copy(worldTarget);
+
+      // Convert target into stageRoot local space so Chico turns toward it on the table!
+      const localTarget = stageRoot.worldToLocal(worldTarget.clone());
+      state.aimLocalYaw = Math.atan2(localTarget.x - chicoAnchor.position.x, localTarget.z - chicoAnchor.position.z);
+
+      sfx.pew();
+      spawnBurst(localTarget, 42, 2.0, [0x22f3ff, 0xffffff, 0x9b6dff, 0xffe46b]);
+
+      if (hitMeteorIndex >= 0) {
+        const m = meteors[hitMeteorIndex];
+        stageRoot.remove(m.group);
+        meteors.splice(hitMeteorIndex, 1);
+        addEnergy(1);
+        if (state.auroraTimer <= 0) setWhisper(`PEW! Meteoro destruído! ⚡ (${state.energy}/5)`, 2200);
+        if (meteors.length === 0 && state.auroraTimer <= 0) setTimeout(() => spawnMeteorWave(5), 1400);
+      }
+    }
+
+    const overlayEl = document.getElementById("xrOverlay");
+
+    window.addEventListener("pointerdown", (e) => {
+      activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeTouches.size === 2) {
+        const pts = Array.from(activeTouches.values());
+        pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        pinchStartScale = state.arScale;
+        return;
+      }
+
+      if (!state.surfaceAnchored) {
+        if (state.inXR && reticle.visible) placeStageAtReticle();
+        return;
+      }
+
       sfx.unlock();
       state.pointerDown = true;
       state.dragging = false;
-      state.dragStartClient = { x: e.clientX, y: e.clientY, time: performance.now() };
-      computeFingerInFrontOfCamera(e.clientX, e.clientY);
+      state.downClient = { x: e.clientX, y: e.clientY, time: performance.now() };
+      updateFingerOnStage(e.clientX, e.clientY);
 
       if (!state.crateOpened && state.storyTime > 1.4) {
         triggerCrateBurst();
@@ -1299,50 +1317,60 @@
     });
 
     window.addEventListener("pointermove", (e) => {
-      if (!state.pointerDown || !state.started) return;
-      const dx = e.clientX - state.dragStartClient.x;
-      const dy = e.clientY - state.dragStartClient.y;
-      if (Math.hypot(dx, dy) > 10) state.dragging = true;
-
-      // On desktop/no-gyro, dragging rotates 360° view smoothly while guiding the Firefly Orb!
-      if (!hasGyroData) {
-        manualYaw -= e.movementX * 0.0045;
-        manualPitch = THREE.MathUtils.clamp(manualPitch - e.movementY * 0.0035, -0.85, 0.85);
+      if (activeTouches.has(e.pointerId)) {
+        activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      // 2-Finger Pinch to Resize on the Table!
+      if (activeTouches.size === 2 && state.inXR && state.surfaceAnchored && pinchStartDist > 10) {
+        const pts = Array.from(activeTouches.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        state.arScale = THREE.MathUtils.clamp(pinchStartScale * (dist / pinchStartDist), 0.10, 1.10);
+        stageRoot.scale.setScalar(state.arScale);
+        return;
       }
 
-      computeFingerInFrontOfCamera(e.clientX, e.clientY);
-      if (state.dragging && state.orbAlive) {
-        sfx.chime(720 + (state.pointerNDC.y + 1) * 180);
+      if (!state.pointerDown || !state.surfaceAnchored) return;
+      if (Math.hypot(e.clientX - state.downClient.x, e.clientY - state.downClient.y) > 12) {
+        state.dragging = true;
+      }
+      if (state.dragging && state.inXR && state.orbAlive) {
+        updateFingerOnStage(e.clientX, e.clientY);
+        sfx.chime(760);
       }
     });
 
     window.addEventListener("pointerup", (e) => {
+      activeTouches.delete(e.pointerId);
       if (!state.pointerDown) return;
       state.pointerDown = false;
       const wasDrag = state.dragging;
       state.dragging = false;
 
-      const dt = performance.now() - state.dragStartClient.time;
-      if (wasDrag || dt > 420 || !state.crateOpened || !chicoLoaded) return;
+      const dt = performance.now() - state.downClient.time;
+      if (wasDrag || dt > 420 || !state.surfaceAnchored || !state.crateOpened || !chicoLoaded) return;
 
-      // Quick Tap Raycast Check: 1) Meteors -> 2) SpaceChico Body Parts -> 3) Table Surface Crystal!
-      computeFingerInFrontOfCamera(e.clientX, e.clientY);
-      raycaster.setFromCamera(state.pointerNDC, camera);
+      const actCam = getActiveCamera();
+      actCam.updateMatrixWorld();
+      state.pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
+      state.pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(state.pointerNDC, actCam);
 
-      // 1. Check 360° Meteors
-      const meteorRoots = meteors.map((m) => m.group);
-      const mHits = raycaster.intersectObjects(meteorRoots, true);
+      // 1. Tap on Orbiting Meteors above the Table!
+      const mRoots = meteors.map((m) => m.group);
+      const mHits = raycaster.intersectObjects(mRoots, true);
       if (mHits.length > 0) {
-        let hitObj = mHits[0].object;
-        while (hitObj.parent && !meteorRoots.includes(hitObj)) hitObj = hitObj.parent;
-        const idx = meteors.findIndex((m) => m.group === hitObj);
+        let obj = mHits[0].object;
+        while (obj.parent && !mRoots.includes(obj)) obj = obj.parent;
+        const idx = meteors.findIndex((m) => m.group === obj);
         if (idx >= 0) {
-          shootLaserAt(hitObj.position.clone(), idx);
+          const wPos = new THREE.Vector3();
+          obj.getWorldPosition(wPos);
+          shootLaserAtWorld(wPos, idx);
           return;
         }
       }
 
-      // 2. Check SpaceChico (Head = Pet/Purr, Gun = Laser at Orb, Belly = 360° Flip)
+      // 2. Tap on SpaceChico (Head = Pet/Purr, Raygun = Shoot Orb, Belly = 360° Flip)
       const cHits = raycaster.intersectObjects(chicoAnchor.children, true);
       if (cHits.length > 0) {
         let obj = cHits[0].object;
@@ -1356,137 +1384,83 @@
         if (zone === "head") {
           state.purrTimer = 1.75;
           sfx.purr();
-          spawnBurst(chicoAnchor.position.clone().add(new THREE.Vector3(0, 0.5, 0.3)), 24, 1.2, [0xff7eb6, 0x22f3ff, 0xffe46b]);
-          setWhisper("Ronronar espacial! Faz mais carinho! 🐾✨", 2500);
+          spawnBurst(chicoAnchor.position.clone().add(new THREE.Vector3(0, 0.5, 0.2)), 24, 1.3, [0xff7eb6, 0x22f3ff, 0xffe46b]);
+          setWhisper("Ronronar espacial na mesa! 🐾✨", 2400);
         } else if (zone === "gun") {
-          const tPos = state.orbAlive ? state.orbPos.clone() : state.fingerWorld.clone();
-          shootLaserAt(tPos, -1);
-          if (state.orbAlive) {
-            state.orbAlive = false;
-            state.orbRespawn = 1.2;
-          }
+          const wOrb = stageRoot.localToWorld(state.orbLocal.clone());
+          shootLaserAtWorld(wOrb, -1);
+          state.orbAlive = false;
+          state.orbRespawn = 1.2;
         } else {
           state.flipTimer = 1.05;
           sfx.flip();
           spawnBurst(chicoAnchor.position.clone(), 26, 1.5, [0x22f3ff, 0x9b6dff]);
-          setWhisper("Cambalhota em Gravidade Zero! 🪐", 2400);
+          setWhisper("Cambalhota sobre a mesa! 🪐", 2400);
         }
         return;
       }
 
-      // 3. Tap on Table/Floor Plane -> Toss an Energy Crystal on the Table for Chico to collect! (Idea 2)
-      const tableHit = new THREE.Vector3();
-      if (raycaster.ray.intersectPlane(tablePlane, tableHit) && tableHit.distanceTo(camera.position) < 6.5) {
-        spawnTableCrystal(tableHit);
-        setWhisper("Cristal lançado! O Chico vai buscar! 💎", 2200);
-      } else if (state.orbAlive && state.fingerWorld.distanceTo(state.orbPos) < 0.45) {
-        shootLaserAt(state.orbPos.clone(), -1);
-        state.orbAlive = false;
-        state.orbRespawn = 1.2;
+      // 3. Tap directly on the Real Table Surface -> Drop a Bouncing Energy Crystal on that spot!
+      worldTablePlane.set(new THREE.Vector3(0, 1, 0), -stageRoot.position.y);
+      const hitWorld = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(worldTablePlane, hitWorld)) {
+        const localHit = stageRoot.worldToLocal(hitWorld.clone());
+        if (Math.hypot(localHit.x, localHit.z) < 3.2) {
+          spawnTableCrystal(localHit);
+          setWhisper("Cristal jogado na mesa! O Chico vai pegar! 💎", 2300);
+        }
       }
     });
 
     // =========================================================================
-    // 13. DOCK ACTION BUTTONS (IDEAS 1, 2, 3, 4)
+    // 8. BOTTOM DOCK BUTTONS
     // =========================================================================
-    // Idea 4: "Vem cá!" — Chico flies right up close to your phone camera lens!
-    const btnComeClose = document.getElementById("btnComeClose");
-    btnComeClose.addEventListener("click", () => {
-      if (!state.crateOpened) triggerCrateBurst();
-      sfx.unlock();
-      state.comeCloseActive = !state.comeCloseActive;
-      state.tablePeekTimer = 0;
-      btnComeClose.classList.toggle("active", state.comeCloseActive);
-
-      if (state.comeCloseActive) {
-        sfx.purr();
-        setWhisper("Oi de pertinho!! Toque na cabeça dele pra fazer carinho! 🐾", 3800);
-      } else {
-        sfx.chime(660);
-        setWhisper("Voltando para patrulha no ambiente!", 2200);
-      }
-    });
-
-    // Idea 2: "Buraco na Mesa" — Opens 3D subterranean hole & Chico dives/peeks ears & eyes out of your table!
     const btnTableHole = document.getElementById("btnTableHole");
     btnTableHole.addEventListener("click", () => {
+      if (!state.surfaceAnchored) return;
       if (!state.crateOpened) triggerCrateBurst();
       sfx.unlock();
-      state.comeCloseActive = false;
-      btnComeClose.classList.remove("active");
-
-      // Place table hole right in front of where camera is currently looking horizontally!
-      const camFwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-      camFwd.y = 0;
-      if (camFwd.lengthSq() < 0.01) camFwd.set(0, 0, -1);
-      camFwd.normalize();
-      tableHoleGroup.position.set(camFwd.x * 3.1, TABLE_Y, camFwd.z * 3.1);
-
       state.tableHoleActive = true;
       tableHoleGroup.visible = true;
-      state.tablePeekTimer = 3.8; // Dive down, peek ears & glowing eyes out of table, then pop up!
+      state.tablePeekTimer = 3.8;
       btnTableHole.classList.add("active");
       sfx.burst();
-      spawnBurst(tableHoleGroup.position.clone().add(new THREE.Vector3(0, 0.1, 0)), 34, 1.7);
-      setWhisper("Olhe pra baixo/mesa! O Chico está saindo do buraco! 🕳️👀", 3800);
+      spawnBurst(new THREE.Vector3(0, 0.1, 0), 34, 1.8);
+      setWhisper("Abriu um buraco na mesa! Olhe o Chico espiando lá de dentro! 🕳️👀", 3600);
     });
 
-    // Idea 3 & 5: Spawn fresh 360° Meteors wave
     document.getElementById("btnSpawnMeteors").addEventListener("click", () => {
+      if (!state.surfaceAnchored) return;
       if (!state.crateOpened) triggerCrateBurst();
       sfx.unlock();
       spawnMeteorWave(5);
       sfx.burst();
-      setWhisper("5 Meteoros apareceram em 360°! Vire o celular e toque neles! ☄️", 3800);
+      setWhisper("Novos meteoros orbitando sobre a mesa! Toque neles! ☄️", 3200);
     });
 
-    // Idea 1: Replay Portal & Secret Crate Entrance right in front of current view
+    document.getElementById("btnComeClose").addEventListener("click", () => {
+      if (!state.surfaceAnchored) return;
+      if (!state.crateOpened) triggerCrateBurst();
+      sfx.unlock();
+      state.waveHelloTimer = 2.6;
+      state.purrTimer = 1.4;
+      sfx.purr();
+      spawnBurst(chicoAnchor.position.clone().add(new THREE.Vector3(0, 0.45, 0.2)), 24, 1.3, [0x22f3ff, 0xff7eb6, 0xffe46b]);
+      setWhisper("Oiê!! Chegue o celular bem pertinho dele na mesa pra ver os detalhes! 👋", 3800);
+    });
+
     document.getElementById("btnReplayPortal").addEventListener("click", () => {
+      if (!state.surfaceAnchored) return;
       sfx.unlock();
-      needsGyroCalibration = true;
-      manualYaw = 0;
-      manualPitch = -0.04;
       startPortalEntrance();
     });
 
     // =========================================================================
-    // 14. ENTRY GATE & TOP CONTROLS
-    // =========================================================================
-    const arGate = document.getElementById("arGate");
-
-    document.getElementById("startArBtn").addEventListener("click", async () => {
-      sfx.unlock();
-      requestGyroPermission();
-      arGate.classList.add("hidden");
-      await enableCameraAR();
-      startPortalEntrance();
-    });
-
-    document.getElementById("startSpaceBtn").addEventListener("click", () => {
-      sfx.unlock();
-      requestGyroPermission();
-      arGate.classList.add("hidden");
-      enableSpaceMode();
-      startPortalEntrance();
-    });
-
-    document.getElementById("camToggleBtn").addEventListener("click", async () => {
-      sfx.unlock();
-      if (arCameraActive) {
-        enableSpaceMode();
-      } else {
-        await enableCameraAR();
-      }
-    });
-
-    document.getElementById("soundBtn").addEventListener("click", () => sfx.toggle());
-
-    // =========================================================================
-    // 15. MAIN 60FPS RENDER & ANIMATION LOOP
+    // 9. UNIFIED WEBXR + 3D ANIMATION LOOP
     // =========================================================================
     const clock = new THREE.Clock();
     const gunMuzzleWorld = new THREE.Vector3();
-    const tmpProj = new THREE.Vector3();
+    const camWorldPos = new THREE.Vector3();
 
     function applyEyeClosure(bLeft, bRight, dilation = 1.0) {
       if (!joints.LeftEye_Group || !joints.RightEye_Group) return;
@@ -1500,426 +1474,387 @@
 
       joints.RightEye_Group.position.set(baseR.x, baseR.y, baseR.z + 0.012 * bRight);
       joints.RightEye_Outline.scale.set((1 + 0.06 * bRight) * dilation, (1 - 0.93 * bRight) * dilation, 1 - 0.18 * bRight);
-      joints.RightEye_Inner.scale.set(dilation, Math.max(0.004, (1 - 0.996 * Math.pow(bRight, 0.7)) * dilation), 1 - 0.55 * bRight);
+      joints.RightEye_Inner.scale.set(dilation, Math.max(0.004, (1 - 0.996 * Math.pow(bRight, 0.7)) * dilation), 1 - 0.55 * bLeft);
       joints.RightEye_Inner.position.set(0, 0, -0.012 * bRight);
     }
 
-    function animate() {
-      requestAnimationFrame(animate);
+    renderer.setAnimationLoop((timestamp, frame) => {
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
 
-      // 1. Update 360° Camera Orientation (Gyroscope on Mobile, Smooth Pan on Desktop)
-      if (hasGyroData) {
-        targetCamQuat.copy(calibYawQuat).multiply(rawDeviceQuat);
-        camera.quaternion.slerp(targetCamQuat, 0.22);
-      } else {
-        euler.set(manualPitch, manualYaw, 0, "YXZ");
-        targetCamQuat.setFromEuler(euler);
-        camera.quaternion.slerp(targetCamQuat, 0.16);
-      }
-
-      if (!state.started || !chicoLoaded) {
-        composer.render();
-        return;
-      }
-
-      state.storyTime += dt;
-      const st = state.storyTime;
-
-      // 2. Portal & Tractor Beam Shaders
-      const portalOpen = THREE.MathUtils.smoothstep(st, 0.05, 0.95);
-      portalUniforms.uTime.value = elapsed;
-      portalUniforms.uOpen.value = portalOpen;
-      portalDisc.scale.setScalar(0.15 + 0.85 * portalOpen);
-      portalRim.scale.setScalar(0.15 + 0.85 * portalOpen);
-      portalRim.rotation.z = elapsed * 0.95;
-
-      beamUniforms.uTime.value = elapsed;
-      beamUniforms.uPower.value = THREE.MathUtils.smoothstep(st, 0.5, 1.3) * (state.crateOpened ? 0.55 : 1.15);
-
-      // Table Hole smooth scale animation
-      if (state.tableHoleActive) {
-        const hs = THREE.MathUtils.lerp(tableHoleGroup.scale.x, 1.0, dt * 6.5);
-        tableHoleGroup.scale.setScalar(hs);
-        holeRim.rotation.z = elapsed * 1.2;
-      }
-
-      // 3. Entrance Phase vs Open Interactive AR World
-      if (!state.crateOpened) {
-        const descendT = THREE.MathUtils.clamp((st - 0.6) / 1.45, 0, 1);
-        const easeOut = 1 - Math.pow(1 - descendT, 3);
-        const crateY = THREE.MathUtils.lerp(PORTAL_Y - 0.1, 0.14, easeOut);
-        const cScale = THREE.MathUtils.smoothstep(st, 0.6, 1.1);
-
-        const b1 = Math.exp(-Math.pow((st - 2.25) / 0.08, 2));
-        const b2 = Math.exp(-Math.pow((st - 2.65) / 0.08, 2));
-        if (Math.abs(st - 2.25) < dt * 0.6 || Math.abs(st - 2.65) < dt * 0.6) {
-          sfx.thump();
-          spawnBurst(new THREE.Vector3(0, 0.14, STAGE_Z + 0.55), 8, 0.8, [0x22f3ff]);
-        }
-        const sx = (b1 - b2) * 0.065 * Math.sin(st * 75);
-        const sr = (b1 + b2) * 0.09 * Math.sin(st * 65);
-
-        crateRoot.position.set(sx, crateY, STAGE_Z);
-        crateRoot.rotation.set(0, Math.sin(st * 1.4) * 0.08, sr);
-        crateRoot.scale.setScalar(cScale);
-
-        chicoAnchor.position.set(sx, crateY - 0.06, STAGE_Z + 0.02);
-        chicoAnchor.rotation.set(0, 0, 0);
-        chicoAnchor.scale.setScalar(cScale * 0.88);
-
-        for (const item of bodyMaterials) item.mat.color.setRGB(0.02, 0.015, 0.04);
-        if (eyeYellowMat) eyeYellowMat.emissiveIntensity = 2.4;
-
-        const peek = THREE.MathUtils.smoothstep(st, 2.85, 3.15);
-        for (const p of cratePanels) {
-          if (p.userData.doorDir !== 0) {
-            p.position.x = p.userData.basePos.x + p.userData.doorDir * 0.225 * peek;
-          }
-        }
-        if (st > 2.88 && st < 2.98) setWhisper("Toque na caixa... 👀");
-
-        const pb = Math.exp(-Math.pow((st - 3.38) / 0.08, 2));
-        applyEyeClosure(pb, pb, 1.08);
-        if (joints.Head_Group) joints.Head_Group.rotation.set(0, Math.sin((st - 3.0) * 5.0) * 0.18 * peek, 0);
-
-        if (st >= 4.0) triggerCrateBurst();
-      } else {
-        // Post-Burst Floating Crate Panels
-        const bt = st - state.burstTime;
-        const bEase = 1 - Math.exp(-bt * 1.7);
-        crateRoot.position.set(0, 0.14, STAGE_Z);
-        crateRoot.rotation.set(0, 0, 0);
-        crateRoot.scale.setScalar(1);
-        for (const p of cratePanels) {
-          const ud = p.userData;
-          p.position.set(
-            ud.basePos.x + ud.burstDir.x * bEase,
-            ud.basePos.y + ud.burstDir.y * bEase + 0.08 * Math.sin(elapsed * 0.9 + ud.seed),
-            ud.basePos.z + ud.burstDir.z * bEase
-          );
-          p.rotation.set(
-            ud.burstRot.x * bEase + 0.1 * Math.sin(elapsed * 0.6 + ud.seed),
-            ud.burstRot.y * bEase + elapsed * 0.14,
-            ud.burstRot.z * bEase
-          );
-        }
-
-        // 4. Update 360° Meteors + Off-Screen Edge Radar Indicator!
-        let offLeft = false;
-        let offRight = false;
-        for (const m of meteors) {
-          const ud = m.group.userData;
-          const a = ud.baseAngle + Math.sin(elapsed * 0.35 + ud.seed) * 0.18;
-          m.group.position.set(
-            Math.sin(a) * ud.radius,
-            ud.baseY + 0.14 * Math.sin(elapsed * 1.4 + ud.seed),
-            -Math.cos(a) * ud.radius
-          );
-          ud.core.rotation.x += dt * 0.9;
-          ud.core.rotation.y += dt * 1.2;
-
-          // Project into camera NDC to check if off-screen left/right!
-          tmpProj.copy(m.group.position).project(camera);
-          // In front of or behind camera? Check view-space Z
-          const viewPos = tmpProj.copy(m.group.position).applyMatrix4(camera.matrixWorldInverse);
-          if (viewPos.z > 0) {
-            // Behind user! Point toward shorter horizontal turn
-            if (viewPos.x < 0) offLeft = true; else offRight = true;
-          } else {
-            tmpProj.copy(m.group.position).project(camera);
-            if (tmpProj.x < -0.92) offLeft = true;
-            if (tmpProj.x > 0.92) offRight = true;
-          }
-        }
-        radarLeft.classList.toggle("show", offLeft && meteors.length > 0);
-        radarRight.classList.toggle("show", offRight && meteors.length > 0 && !offLeft);
-
-        // 5. Update Table Energy Crystals (Chico flies over & collects them!)
-        let activeCrystalTarget = null;
-        for (let i = tableCrystals.length - 1; i >= 0; i--) {
-          const tc = tableCrystals[i];
-          tc.age += dt;
-          tc.mesh.rotation.y += dt * 3.2;
-          tc.mesh.position.y = TABLE_Y + 0.14 + Math.abs(Math.sin(tc.age * 4.5)) * 0.12 * Math.exp(-tc.age * 0.8);
-          if (!activeCrystalTarget) activeCrystalTarget = tc.mesh.position;
-
-          if (chicoAnchor.position.distanceTo(tc.mesh.position) < 0.72 || tc.age > 5.0) {
-            spawnBurst(tc.mesh.position, 24, 1.6, [0x22f3ff, 0xffe46b]);
-            scene.remove(tc.mesh);
-            tableCrystals.splice(i, 1);
-            sfx.chime(1180);
-            addEnergy(1);
-          }
-        }
-
-        // 6. Compute SpaceChico's Target World Position across Modes!
-        const hoverY = 0.08 * Math.sin(elapsed * 1.5);
-        if (state.tablePeekTimer > 0) {
-          // Idea 2: Dive into Table Hole -> Peek Ears & Glowing Eyes -> Rise up!
-          state.tablePeekTimer = Math.max(0, state.tablePeekTimer - dt);
-          const hp = tableHoleGroup.position;
-          if (state.tablePeekTimer > 2.5) {
-            // Down inside the pit
-            state.chicoTargetPos.set(hp.x, TABLE_Y - 0.88, hp.z);
-          } else if (state.tablePeekTimer > 0.9) {
-            // Peeking JUST his ears & yellow eyes above the table rim!
-            state.chicoTargetPos.set(hp.x, TABLE_Y - 0.22, hp.z);
-          } else {
-            // Popping triumphantly up above the table!
-            state.chicoTargetPos.set(hp.x, TABLE_Y + 0.82, hp.z);
-          }
-          if (state.tablePeekTimer === 0) btnTableHole.classList.remove("active");
-        } else if (state.comeCloseActive) {
-          // Idea 4: Fly right up close in front of user's current camera view!
-          const fwd = new THREE.Vector3(0, -0.06, -1.28).applyQuaternion(camera.quaternion);
-          state.chicoTargetPos.copy(camera.position).add(fwd);
-          state.chicoTargetPos.y += hoverY * 0.4;
-        } else if (activeCrystalTarget) {
-          // Idea 2: Fly over to collect crystal tossed onto the table!
-          state.chicoTargetPos.set(activeCrystalTarget.x, activeCrystalTarget.y + 0.45, activeCrystalTarget.z);
-        } else if (state.dragging && state.orbAlive) {
-          // Follow behind the finger-guided Firefly Orb around your room!
-          const follow = state.orbPos.clone().lerp(new THREE.Vector3(0, 0.1, STAGE_Z), 0.35);
-          state.chicoTargetPos.set(follow.x, follow.y - 0.1, follow.z - 0.35);
-        } else {
-          // Default room hover
-          state.chicoTargetPos.set(0.06 * Math.sin(elapsed * 0.8), 0.12 + hoverY, STAGE_Z);
-        }
-
-        state.chicoPos.lerp(state.chicoTargetPos, dt * (state.tablePeekTimer > 0 ? 5.5 : 3.4));
-        chicoAnchor.position.copy(state.chicoPos);
-        chicoAnchor.scale.setScalar(THREE.MathUtils.lerp(chicoAnchor.scale.x, 1.0, dt * 4.0));
-
-        // Always face toward the user's camera (or toward the Meteor being zapped!)
-        const toCamX = camera.position.x - chicoAnchor.position.x;
-        const toCamZ = camera.position.z - chicoAnchor.position.z;
-        const faceCamYaw = Math.atan2(toCamX, toCamZ);
-        const desiredBodyYaw = state.laserTimer > 0 ? state.aimYawOffset : faceCamYaw;
-        // Shortest angle lerp
-        let diffYaw = desiredBodyYaw - chicoAnchor.rotation.y;
-        while (diffYaw > Math.PI) diffYaw -= Math.PI * 2;
-        while (diffYaw < -Math.PI) diffYaw += Math.PI * 2;
-        chicoAnchor.rotation.y += diffYaw * Math.min(1, dt * 8.0);
-
-        // 7. Firefly Orb Orbit around SpaceChico (or guided by user's finger!)
-        if (!state.orbAlive) {
-          state.orbRespawn -= dt;
-          fireflyGroup.visible = false;
-          fireflyLight.intensity = 0;
-          if (state.orbRespawn <= 0) {
-            state.orbAlive = true;
-            state.orbPos.copy(chicoAnchor.position).add(new THREE.Vector3(0, 0.6, 0.5));
+      // 1. WebXR Real-World Surface Hit-Test Tracking
+      if (frame && hitTestSource && !state.surfaceAnchored) {
+        const refSpace = renderer.xr.getReferenceSpace();
+        const hits = frame.getHitTestResults(hitTestSource);
+        if (hits.length > 0) {
+          const pose = hits[0].getPose(refSpace);
+          if (pose) {
+            reticle.visible = true;
+            reticle.matrix.fromArray(pose.transform.matrix);
+            retInner.scale.setScalar(0.85 + 0.25 * Math.sin(elapsed * 6.0));
+            scanTitle.textContent = "Superfície encontrada! ✓";
+            scanSub.textContent = "Toque na tela para ancorar o SpaceChico exatamente neste ponto da mesa!";
           }
         } else {
-          fireflyGroup.visible = true;
-          if (state.dragging) {
-            state.orbTarget.copy(state.fingerWorld);
-          } else {
-            const r = state.comeCloseActive ? 0.36 : 0.72;
-            const localOrb = new THREE.Vector3(
-              Math.sin(elapsed * 1.45) * r,
-              0.22 + Math.sin(elapsed * 2.25) * 0.36,
-              0.55 + 0.22 * Math.cos(elapsed * 0.9)
-            ).applyAxisAngle(new THREE.Vector3(0, 1, 0), chicoAnchor.rotation.y);
-            state.orbTarget.copy(chicoAnchor.position).add(localOrb);
-          }
-          state.orbPos.lerp(state.orbTarget, state.dragging ? 0.26 : 0.08);
-          fireflyGroup.position.copy(state.orbPos);
-          fireflyLight.position.copy(state.orbPos);
-          fireflyLight.intensity = 3.5;
+          reticle.visible = false;
+        }
+      }
 
-          if (Math.random() < (state.dragging ? 0.85 : 0.35)) {
-            spawnParticle(
-              state.orbPos,
-              new THREE.Vector3((Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.25),
-              Math.random() > 0.35 ? 0x22f3ff : 0xc29eff,
-              0.5
+      if (controls.enabled) controls.update();
+
+      if (state.surfaceAnchored && chicoLoaded) {
+        state.storyTime += dt;
+        const st = state.storyTime;
+
+        // Subtle pulse on table anchor ring
+        anchorPad.material.opacity = 0.28 + 0.18 * Math.sin(elapsed * 2.5);
+
+        // Portal & Tractor Beam above the table
+        const portalOpen = THREE.MathUtils.smoothstep(st, 0.05, 0.95);
+        portalUniforms.uTime.value = elapsed;
+        portalUniforms.uOpen.value = portalOpen;
+        portalDisc.scale.setScalar(0.15 + 0.85 * portalOpen);
+        portalRim.scale.setScalar(0.15 + 0.85 * portalOpen);
+
+        beamUniforms.uTime.value = elapsed;
+        beamUniforms.uPower.value = THREE.MathUtils.smoothstep(st, 0.5, 1.3) * (state.crateOpened ? 0.48 : 1.15);
+
+        if (state.tableHoleActive) {
+          tableHoleGroup.scale.setScalar(THREE.MathUtils.lerp(tableHoleGroup.scale.x, 1.0, dt * 6.5));
+          holeRim.rotation.z = elapsed * 1.2;
+        }
+
+        // Camera position converted to stageRoot local coordinates so Chico always knows where YOU are around the table!
+        const actCam = getActiveCamera();
+        camWorldPos.setFromMatrixPosition(actCam.matrixWorld);
+        const camLocal = stageRoot.worldToLocal(camWorldPos.clone());
+
+        if (!state.crateOpened) {
+          // Crate Descending onto the Table
+          const descendT = THREE.MathUtils.clamp((st - 0.6) / 1.45, 0, 1);
+          const easeOut = 1 - Math.pow(1 - descendT, 3);
+          const crateY = THREE.MathUtils.lerp(PORTAL_Y - 0.15, HOVER_Y, easeOut);
+          const cScale = THREE.MathUtils.smoothstep(st, 0.6, 1.1);
+
+          const b1 = Math.exp(-Math.pow((st - 2.25) / 0.08, 2));
+          const b2 = Math.exp(-Math.pow((st - 2.65) / 0.08, 2));
+          if (Math.abs(st - 2.25) < dt * 0.6 || Math.abs(st - 2.65) < dt * 0.6) {
+            sfx.thump();
+            spawnBurst(new THREE.Vector3(0, HOVER_Y, 0.5), 8, 0.8, [0x22f3ff]);
+          }
+          const sx = (b1 - b2) * 0.065 * Math.sin(st * 75);
+          const sr = (b1 + b2) * 0.09 * Math.sin(st * 65);
+
+          crateRoot.position.set(sx, crateY, 0);
+          crateRoot.rotation.set(0, 0, sr);
+          crateRoot.scale.setScalar(cScale);
+
+          chicoAnchor.position.set(sx, crateY - 0.06, 0.02);
+          chicoAnchor.rotation.set(0, 0, 0);
+          chicoAnchor.scale.setScalar(cScale * 0.88);
+
+          for (const item of bodyMaterials) item.mat.color.setRGB(0.02, 0.015, 0.04);
+          if (eyeYellowMat) eyeYellowMat.emissiveIntensity = 2.4;
+
+          const peek = THREE.MathUtils.smoothstep(st, 2.85, 3.15);
+          for (const p of cratePanels) {
+            if (p.userData.doorDir !== 0) p.position.x = p.userData.basePos.x + p.userData.doorDir * 0.225 * peek;
+          }
+          const pb = Math.exp(-Math.pow((st - 3.38) / 0.08, 2));
+          applyEyeClosure(pb, pb, 1.08);
+
+          if (st >= 4.0) triggerCrateBurst();
+        } else {
+          // Floating Crate Debris around the Table
+          const bt = st - state.burstTime;
+          const bEase = 1 - Math.exp(-bt * 1.7);
+          crateRoot.position.set(0, HOVER_Y, 0);
+          crateRoot.rotation.set(0, 0, 0);
+          crateRoot.scale.setScalar(1);
+          for (const p of cratePanels) {
+            const ud = p.userData;
+            p.position.set(
+              ud.basePos.x + ud.burstDir.x * bEase,
+              Math.max(0.18, ud.basePos.y + ud.burstDir.y * bEase + 0.08 * Math.sin(elapsed * 0.9 + ud.seed)),
+              ud.basePos.z + ud.burstDir.z * bEase
             );
+            p.rotation.set(ud.burstRot.x * bEase, ud.burstRot.y * bEase + elapsed * 0.14, ud.burstRot.z * bEase);
           }
-        }
 
-        // 8. 5/5 Super Aurora Cosmic Celebration! (Idea 5)
-        if (state.auroraTimer > 0) {
-          state.auroraTimer = Math.max(0, state.auroraTimer - dt);
-          chicoAnchor.rotation.y += dt * 5.2; // Joyful pirouette!
-          for (let k = 0; k < 4; k++) {
-            const ang = elapsed * 5.0 + k * 1.57;
-            const rad = 1.6 + Math.random() * 1.8;
-            spawnParticle(
-              new THREE.Vector3(
-                chicoAnchor.position.x + Math.cos(ang) * rad,
-                chicoAnchor.position.y - 0.5 + Math.random() * 2.2,
-                chicoAnchor.position.z + Math.sin(ang) * rad
-              ),
-              new THREE.Vector3(0, 0.9 + Math.random() * 0.8, 0),
-              [0x22f3ff, 0x9b6dff, 0xff7eb6, 0xffe46b][k],
-              1.1
+          // Orbiting Meteors above the Table
+          for (const m of meteors) {
+            const ud = m.group.userData;
+            const a = ud.baseAngle + elapsed * 0.28;
+            m.group.position.set(
+              Math.cos(a) * ud.radius,
+              ud.baseY + 0.12 * Math.sin(elapsed * 1.6 + ud.seed),
+              Math.sin(a) * ud.radius
             );
+            ud.core.rotation.x += dt * 0.9;
+            ud.core.rotation.y += dt * 1.2;
           }
-        }
 
-        // 9. Articulated Cat Head Tracking, Hunting Mode, Laser & Purr!
-        const lookPoint = state.comeCloseActive
-          ? camera.position
-          : state.orbAlive ? state.orbPos : camera.position;
-        const localLook = lookPoint.clone().sub(chicoAnchor.position).applyAxisAngle(new THREE.Vector3(0, 1, 0), -chicoAnchor.rotation.y);
-        const distLook = localLook.length();
-        const huntMode = (!state.comeCloseActive && state.orbAlive)
-          ? THREE.MathUtils.clamp(1.3 - distLook * 0.75 + (state.dragging ? 0.35 : 0), 0, 1)
-          : 0.25;
+          // Bouncing Crystals on the Table Surface (local y = 0.12)
+          let crystalTarget = null;
+          for (let i = tableCrystals.length - 1; i >= 0; i--) {
+            const tc = tableCrystals[i];
+            tc.age += dt;
+            tc.mesh.rotation.y += dt * 3.2;
+            tc.mesh.position.y = 0.12 + Math.abs(Math.sin(tc.age * 4.5)) * 0.14 * Math.exp(-tc.age * 0.8);
+            if (!crystalTarget) crystalTarget = tc.mesh.position;
 
-        const tYaw = THREE.MathUtils.clamp(Math.atan2(localLook.x, Math.max(0.25, localLook.z)), -0.5, 0.5);
-        const tPitch = THREE.MathUtils.clamp(-Math.atan2(localLook.y - 0.32, Math.max(0.25, localLook.z)) * 0.7, -0.35, 0.32);
-        state.headYaw = THREE.MathUtils.lerp(state.headYaw, tYaw, dt * 6.5);
-        state.headPitch = THREE.MathUtils.lerp(state.headPitch, tPitch, dt * 6.5);
-        state.pupilScale = THREE.MathUtils.lerp(state.pupilScale, 1.0 + 0.14 * huntMode, dt * 7.0);
+            if (Math.hypot(chicoAnchor.position.x - tc.mesh.position.x, chicoAnchor.position.z - tc.mesh.position.z) < 0.38 || tc.age > 5.5) {
+              spawnBurst(tc.mesh.position, 24, 1.5, [0x22f3ff, 0xffe46b]);
+              stageRoot.remove(tc.mesh);
+              tableCrystals.splice(i, 1);
+              sfx.chime(1180);
+              addEnergy(1);
+            }
+          }
 
-        let flipAngle = 0;
-        if (state.flipTimer > 0) {
-          state.flipTimer = Math.max(0, state.flipTimer - dt);
-          const p = 1 - state.flipTimer / 1.05;
-          flipAngle = -Math.PI * 2 * (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
-        }
-
-        if (joints.Float_Body) {
-          joints.Float_Body.position.set(0, 0.14, 0);
-          joints.Float_Body.rotation.set(
-            flipAngle + state.headPitch * 0.22 + 0.05 * Math.sin(elapsed * 1.3),
-            state.headYaw * 0.32,
-            -state.headYaw * 0.14 + 0.05 * Math.cos(elapsed * 1.1)
-          );
-        }
-
-        let purrSway = 0;
-        if (state.purrTimer > 0) {
-          state.purrTimer = Math.max(0, state.purrTimer - dt);
-          purrSway = Math.sin(elapsed * 14) * 0.09;
-        }
-
-        if (joints.Head_Group) {
-          joints.Head_Group.rotation.set(
-            state.headPitch * 0.56 - (state.purrTimer > 0 ? 0.1 : 0),
-            state.headYaw * 0.76,
-            purrSway - state.headYaw * 0.1
-          );
-        }
-        if (joints.Helmet_Glass) {
-          const hr = joints.Helmet_Glass.userData.restPos;
-          const pa = state.headPitch * 0.5;
-          joints.Helmet_Glass.position.set(hr.x - Math.sin(purrSway) * 0.18, hr.y, hr.z + Math.sin(pa) * 0.28);
-          joints.Helmet_Glass.rotation.set(pa, state.headYaw * 0.64, purrSway * 0.6 - state.headYaw * 0.08);
-        }
-
-        if (joints.LeftEar && joints.RightEar) {
-          const fl = state.purrTimer > 0 ? Math.sin(elapsed * 32) * 0.18 : 0;
-          const pk = huntMode * 0.18;
-          joints.LeftEar.rotation.set(pk, 0, 0.05 * Math.sin(elapsed * 2.4) + fl);
-          joints.RightEar.rotation.set(pk, 0, -0.05 * Math.sin(elapsed * 2.4 + 0.5) - fl);
-        }
-
-        if (joints.Tail_Group) {
-          const ts = 1.8 + huntMode * 4.2;
-          joints.Tail_Group.rotation.set(0.12, Math.sin(elapsed * ts) * (0.24 + 0.16 * huntMode), 0.12 * Math.cos(elapsed * ts * 0.7));
-        }
-
-        if (joints.LeftLeg_Group && joints.RightLeg_Group) {
-          joints.LeftLeg_Group.rotation.set(0.14 + 0.14 * Math.sin(elapsed * 1.5 - 0.8), 0, -0.05);
-          joints.RightLeg_Group.rotation.set(0.10 - 0.14 * Math.sin(elapsed * 1.5 - 0.8), 0, 0.05);
-        }
-        if (joints.RightArm_Group) {
-          // Cute wave when up close in "Vem cá!" mode!
-          const wave = state.comeCloseActive ? -0.85 + 0.35 * Math.sin(elapsed * 7.5) : 0.14;
-          joints.RightArm_Group.rotation.set(state.comeCloseActive ? -0.45 : 0.1 * Math.sin(elapsed * 1.5), -0.08, wave);
-        }
-
-        if (joints.RaygunArm_Group) {
-          if (state.laserTimer > 0) {
-            state.laserTimer = Math.max(0, state.laserTimer - dt);
-            const rec = Math.sin((state.laserTimer / 0.38) * Math.PI) * 0.24;
-            joints.RaygunArm_Group.rotation.set(-0.7 + rec, 0, -0.08);
-            if (joints.RaygunTip_Solid && state.laserTimer > 0.12) {
-              joints.RaygunTip_Solid.getWorldPosition(gunMuzzleWorld);
-              laserMesh.visible = true;
-              laserMesh.position.copy(gunMuzzleWorld);
-              laserMesh.lookAt(state.laserTarget);
-              laserMesh.scale.set(1, 1, gunMuzzleWorld.distanceTo(state.laserTarget));
-              laserMat.opacity = (state.laserTimer - 0.12) / 0.26;
+          // Chico Position on/above the Anchored Table!
+          const hoverBob = 0.07 * Math.sin(elapsed * 1.5);
+          if (state.tablePeekTimer > 0) {
+            state.tablePeekTimer = Math.max(0, state.tablePeekTimer - dt);
+            if (state.tablePeekTimer > 2.5) {
+              state.chicoTargetLocal.set(0, -0.95, 0); // Deep inside the table hole!
+            } else if (state.tablePeekTimer > 0.9) {
+              state.chicoTargetLocal.set(0, -0.20, 0); // Ears & glowing yellow eyes peeking right above the table!
             } else {
-              laserMesh.visible = false;
+              state.chicoTargetLocal.set(0, HOVER_Y + 0.15, 0);
+            }
+            if (state.tablePeekTimer === 0) btnTableHole.classList.remove("active");
+          } else if (crystalTarget) {
+            state.chicoTargetLocal.set(crystalTarget.x, 0.72 + hoverBob, crystalTarget.z);
+          } else if (state.dragging && state.inXR && state.orbAlive) {
+            state.chicoTargetLocal.set(state.fingerLocal.x * 0.7, HOVER_Y + hoverBob, state.fingerLocal.z * 0.7);
+          } else {
+            state.chicoTargetLocal.set(0.05 * Math.sin(elapsed * 0.8), HOVER_Y + hoverBob, 0.05 * Math.cos(elapsed * 0.7));
+          }
+
+          state.chicoLocalPos.lerp(state.chicoTargetLocal, dt * (state.tablePeekTimer > 0 ? 5.5 : 3.5));
+          chicoAnchor.position.copy(state.chicoLocalPos);
+          chicoAnchor.scale.setScalar(THREE.MathUtils.lerp(chicoAnchor.scale.x, 1.0, dt * 4.5));
+
+          // As you walk 360° around your real table, SpaceChico turns smoothly on the table to face YOU!
+          const faceUserYaw = Math.atan2(camLocal.x - chicoAnchor.position.x, camLocal.z - chicoAnchor.position.z);
+          const desiredYaw = state.laserTimer > 0 ? state.aimLocalYaw : faceUserYaw;
+          let dYaw = desiredYaw - chicoAnchor.rotation.y;
+          while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+          while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+          chicoAnchor.rotation.y += dYaw * Math.min(1, dt * 7.5);
+
+          // Firefly Orb orbiting Chico above the Table
+          if (!state.orbAlive) {
+            state.orbRespawn -= dt;
+            fireflyGroup.visible = false;
+            fireflyLight.intensity = 0;
+            if (state.orbRespawn <= 0) {
+              state.orbAlive = true;
+              state.orbLocal.copy(chicoAnchor.position).add(new THREE.Vector3(0, 0.5, 0.4));
             }
           } else {
-            laserMesh.visible = false;
-            joints.RaygunArm_Group.rotation.set(-0.18 - 0.2 * huntMode + 0.08 * Math.sin(elapsed * 1.4), state.headYaw * 0.22, -0.08);
+            fireflyGroup.visible = true;
+            if (state.dragging && state.inXR) {
+              state.orbTargetLocal.copy(state.fingerLocal);
+            } else {
+              const localOrb = new THREE.Vector3(
+                Math.sin(elapsed * 1.45) * 0.68,
+                0.20 + Math.sin(elapsed * 2.2) * 0.32,
+                0.52 + 0.2 * Math.cos(elapsed * 0.9)
+              ).applyAxisAngle(new THREE.Vector3(0, 1, 0), chicoAnchor.rotation.y);
+              state.orbTargetLocal.copy(chicoAnchor.position).add(localOrb);
+            }
+            state.orbLocal.lerp(state.orbTargetLocal, state.dragging ? 0.28 : 0.085);
+            fireflyGroup.position.copy(state.orbLocal);
+            fireflyLight.position.copy(state.orbLocal);
+            fireflyLight.intensity = 2.6;
+
+            if (Math.random() < 0.35) {
+              spawnParticle(
+                state.orbLocal,
+                new THREE.Vector3((Math.random() - 0.5) * 0.22, (Math.random() - 0.5) * 0.22, (Math.random() - 0.5) * 0.22),
+                Math.random() > 0.35 ? 0x22f3ff : 0xc29eff,
+                0.5
+              );
+            }
+          }
+
+          // 5/5 Super Aurora Celebration over the Table!
+          if (state.auroraTimer > 0) {
+            state.auroraTimer = Math.max(0, state.auroraTimer - dt);
+            chicoAnchor.rotation.y += dt * 5.2;
+            for (let k = 0; k < 4; k++) {
+              const ang = elapsed * 5.0 + k * 1.57;
+              const rad = 0.9 + Math.random() * 1.2;
+              spawnParticle(
+                new THREE.Vector3(Math.cos(ang) * rad, 0.1 + Math.random() * 2.2, Math.sin(ang) * rad),
+                new THREE.Vector3(0, 0.8 + Math.random() * 0.7, 0),
+                [0x22f3ff, 0x9b6dff, 0xff7eb6, 0xffe46b][k],
+                1.05
+              );
+            }
+          }
+
+          // Head Tracking, Hunting Mode, Waving Hello & Laser!
+          if (state.waveHelloTimer > 0) state.waveHelloTimer = Math.max(0, state.waveHelloTimer - dt);
+          const lookTargetLocal = (state.waveHelloTimer > 0 || !state.orbAlive) ? camLocal : state.orbLocal;
+          const relLook = lookTargetLocal.clone().sub(chicoAnchor.position).applyAxisAngle(new THREE.Vector3(0, 1, 0), -chicoAnchor.rotation.y);
+          const huntMode = (state.orbAlive && state.waveHelloTimer <= 0)
+            ? THREE.MathUtils.clamp(1.25 - relLook.length() * 0.7, 0, 1)
+            : 0.25;
+
+          const tYaw = THREE.MathUtils.clamp(Math.atan2(relLook.x, Math.max(0.25, relLook.z)), -0.5, 0.5);
+          const tPitch = THREE.MathUtils.clamp(-Math.atan2(relLook.y - 0.32, Math.max(0.25, relLook.z)) * 0.7, -0.35, 0.32);
+          state.headYaw = THREE.MathUtils.lerp(state.headYaw, tYaw, dt * 6.5);
+          state.headPitch = THREE.MathUtils.lerp(state.headPitch, tPitch, dt * 6.5);
+          state.pupilScale = THREE.MathUtils.lerp(state.pupilScale, 1.0 + 0.14 * huntMode, dt * 7.0);
+
+          let flipAngle = 0;
+          if (state.flipTimer > 0) {
+            state.flipTimer = Math.max(0, state.flipTimer - dt);
+            const p = 1 - state.flipTimer / 1.05;
+            flipAngle = -Math.PI * 2 * (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+          }
+
+          if (joints.Float_Body) {
+            joints.Float_Body.position.set(0, 0.14, 0);
+            joints.Float_Body.rotation.set(
+              flipAngle + state.headPitch * 0.22 + 0.05 * Math.sin(elapsed * 1.3),
+              state.headYaw * 0.32,
+              -state.headYaw * 0.14 + 0.05 * Math.cos(elapsed * 1.1)
+            );
+          }
+
+          let purrSway = 0;
+          if (state.purrTimer > 0) {
+            state.purrTimer = Math.max(0, state.purrTimer - dt);
+            purrSway = Math.sin(elapsed * 14) * 0.09;
+          }
+
+          if (joints.Head_Group) {
+            joints.Head_Group.rotation.set(
+              state.headPitch * 0.56 - (state.purrTimer > 0 ? 0.1 : 0),
+              state.headYaw * 0.76,
+              purrSway - state.headYaw * 0.1
+            );
+          }
+          if (joints.Helmet_Glass) {
+            const hr = joints.Helmet_Glass.userData.restPos;
+            const pa = state.headPitch * 0.5;
+            joints.Helmet_Glass.position.set(hr.x - Math.sin(purrSway) * 0.18, hr.y, hr.z + Math.sin(pa) * 0.28);
+            joints.Helmet_Glass.rotation.set(pa, state.headYaw * 0.64, purrSway * 0.6 - state.headYaw * 0.08);
+          }
+
+          if (joints.LeftEar && joints.RightEar) {
+            const fl = state.purrTimer > 0 ? Math.sin(elapsed * 32) * 0.18 : 0;
+            const pk = huntMode * 0.18;
+            joints.LeftEar.rotation.set(pk, 0, 0.05 * Math.sin(elapsed * 2.4) + fl);
+            joints.RightEar.rotation.set(pk, 0, -0.05 * Math.sin(elapsed * 2.4 + 0.5) - fl);
+          }
+
+          if (joints.Tail_Group) {
+            const ts = 1.8 + huntMode * 4.2;
+            joints.Tail_Group.rotation.set(0.12, Math.sin(elapsed * ts) * (0.24 + 0.16 * huntMode), 0.12 * Math.cos(elapsed * ts * 0.7));
+          }
+
+          if (joints.LeftLeg_Group && joints.RightLeg_Group) {
+            joints.LeftLeg_Group.rotation.set(0.14 + 0.14 * Math.sin(elapsed * 1.5 - 0.8), 0, -0.05);
+            joints.RightLeg_Group.rotation.set(0.10 - 0.14 * Math.sin(elapsed * 1.5 - 0.8), 0, 0.05);
+          }
+          if (joints.RightArm_Group) {
+            const wave = state.waveHelloTimer > 0 ? -0.9 + 0.38 * Math.sin(elapsed * 8.5) : 0.14;
+            joints.RightArm_Group.rotation.set(state.waveHelloTimer > 0 ? -0.5 : 0.1 * Math.sin(elapsed * 1.5), -0.08, wave);
+          }
+
+          if (joints.RaygunArm_Group) {
+            if (state.laserTimer > 0) {
+              state.laserTimer = Math.max(0, state.laserTimer - dt);
+              const rec = Math.sin((state.laserTimer / 0.36) * Math.PI) * 0.24;
+              joints.RaygunArm_Group.rotation.set(-0.7 + rec, 0, -0.08);
+              if (joints.RaygunTip_Solid && state.laserTimer > 0.1) {
+                joints.RaygunTip_Solid.getWorldPosition(gunMuzzleWorld);
+                laserMesh.visible = true;
+                laserMesh.position.copy(gunMuzzleWorld);
+                laserMesh.lookAt(state.laserWorldTarget);
+                laserMesh.scale.set(1, 1, gunMuzzleWorld.distanceTo(state.laserWorldTarget));
+                laserMat.opacity = (state.laserTimer - 0.1) / 0.26;
+              } else {
+                laserMesh.visible = false;
+              }
+            } else {
+              laserMesh.visible = false;
+              joints.RaygunArm_Group.rotation.set(-0.18 - 0.2 * huntMode + 0.08 * Math.sin(elapsed * 1.4), state.headYaw * 0.22, -0.08);
+            }
+          }
+
+          state.nextBlink -= dt;
+          if (state.nextBlink <= 0) {
+            state.blinkTimer = 0.18;
+            state.nextBlink = Math.random() < 0.28 ? 0.32 : 2.3 + Math.random() * 2.5;
+          }
+          let bVal = 0;
+          if (state.blinkTimer > 0) {
+            state.blinkTimer = Math.max(0, state.blinkTimer - dt);
+            bVal = Math.sin((state.blinkTimer / 0.18) * Math.PI);
+          }
+          if (state.purrTimer > 0) bVal = Math.max(bVal, 0.93);
+          applyEyeClosure(bVal, bVal, state.pupilScale);
+
+          const np = 0.5 + 0.5 * Math.sin(elapsed * 3.6);
+          const boost = (state.auroraTimer > 0 ? 1.6 : 0) + (state.flipTimer > 0 ? 1.1 : 0);
+          if (cyanGlowMat) cyanGlowMat.emissiveIntensity = 1.8 + 1.0 * np + boost;
+          if (joints.ChestCore_Halo && joints.RaygunTip_Halo) {
+            const hs = 0.9 + 0.38 * np + 0.25 * boost;
+            joints.ChestCore_Halo.scale.setScalar(hs);
+            joints.RaygunTip_Halo.scale.setScalar(hs * (state.laserTimer > 0 ? 1.7 : 1.0));
           }
         }
 
-        // Blinks
-        state.nextBlink -= dt;
-        if (state.nextBlink <= 0) {
-          state.blinkTimer = 0.18;
-          state.nextBlink = Math.random() < 0.28 ? 0.32 : 2.3 + Math.random() * 2.5;
+        // Update Particles in stageRoot local space
+        let dirty = false;
+        for (let i = 0; i < MAX_PARTICLES; i++) {
+          const p = particlePool[i];
+          if (p.life > 0) {
+            p.life -= dt;
+            p.pos.addScaledVector(p.vel, dt);
+            p.vel.multiplyScalar(0.95);
+            const f = Math.max(0, p.life / p.maxLife);
+            pPositions[i * 3] = p.pos.x;
+            pPositions[i * 3 + 1] = p.pos.y;
+            pPositions[i * 3 + 2] = p.pos.z;
+            pColors[i * 3] = p.col.r * f;
+            pColors[i * 3 + 1] = p.col.g * f;
+            pColors[i * 3 + 2] = p.col.b * f;
+            dirty = true;
+          } else {
+            pPositions[i * 3 + 1] = -999;
+          }
         }
-        let bVal = 0;
-        if (state.blinkTimer > 0) {
-          state.blinkTimer = Math.max(0, state.blinkTimer - dt);
-          bVal = Math.sin((state.blinkTimer / 0.18) * Math.PI);
-        }
-        if (state.purrTimer > 0) bVal = Math.max(bVal, 0.93);
-        applyEyeClosure(bVal, bVal, state.pupilScale);
-
-        // Neon Core & Muzzle Glow
-        const np = 0.5 + 0.5 * Math.sin(elapsed * 3.6);
-        const boost = (state.auroraTimer > 0 ? 1.8 : 0) + (state.flipTimer > 0 ? 1.2 : 0);
-        if (cyanGlowMat) cyanGlowMat.emissiveIntensity = 1.9 + 1.1 * np + boost;
-        if (joints.ChestCore_Halo && joints.RaygunTip_Halo) {
-          const hs = 0.9 + 0.38 * np + 0.25 * boost;
-          joints.ChestCore_Halo.scale.setScalar(hs);
-          joints.RaygunTip_Halo.scale.setScalar(hs * (state.laserTimer > 0 ? 1.7 : 1.0));
-        }
-      }
-
-      // 10. Update Particles
-      let dirty = false;
-      for (let i = 0; i < MAX_PARTICLES; i++) {
-        const p = particlePool[i];
-        if (p.life > 0) {
-          p.life -= dt;
-          p.pos.addScaledVector(p.vel, dt);
-          p.vel.multiplyScalar(0.96);
-          const f = Math.max(0, p.life / p.maxLife);
-          pPositions[i * 3] = p.pos.x;
-          pPositions[i * 3 + 1] = p.pos.y;
-          pPositions[i * 3 + 2] = p.pos.z;
-          pColors[i * 3] = p.col.r * f;
-          pColors[i * 3 + 1] = p.col.g * f;
-          pColors[i * 3 + 2] = p.col.b * f;
-          dirty = true;
-        } else {
-          pPositions[i * 3 + 2] = -999;
+        if (dirty) {
+          pGeo.attributes.position.needsUpdate = true;
+          pGeo.attributes.color.needsUpdate = true;
         }
       }
-      if (dirty) {
-        pGeo.attributes.position.needsUpdate = true;
-        pGeo.attributes.color.needsUpdate = true;
+
+      // CRITICAL: Render directly via WebGLRenderer when in WebXR immersive-ar so 6DoF camera passthrough works!
+      if (renderer.xr.isPresenting) {
+        renderer.render(scene, camera);
+      } else {
+        composer.render();
       }
-
-      composer.render();
-    }
-
-    animate();
+    });
 
     window.addEventListener("resize", () => {
+      if (renderer.xr.isPresenting) return;
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
       composer.setSize(window.innerWidth, window.innerHeight);
-      updateVideoAspectCover();
     });
 
     // =========================================================================
-    // 16. QR MODAL
+    // 10. QR CODE MODAL
     // =========================================================================
     const qrModal = document.getElementById("qrModal");
     const qrContainer = document.getElementById("qrContainer");
@@ -1934,11 +1869,11 @@
       qrContainer.innerHTML = qr.createSvgTag({ scalable: true, margin: 1 });
     }
 
-    const defaultShareUrl = window.location.hostname.includes("github.io")
+    const shareUrl = window.location.hostname.includes("github.io")
       ? window.location.href
       : "https://allana-pimentel.github.io/3dChico/";
-    qrUrlInput.value = defaultShareUrl;
-    renderQr(defaultShareUrl);
+    qrUrlInput.value = shareUrl;
+    renderQr(shareUrl);
 
     document.getElementById("qrBtn").addEventListener("click", () => qrModal.classList.add("open"));
     document.getElementById("closeQrBtn").addEventListener("click", () => qrModal.classList.remove("open"));
@@ -1978,9 +1913,9 @@
       ctx.fillStyle = "#171336";
       ctx.font = "bold 22px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("SpaceChico AR • Escaneie", size / 2, size + 36);
+      ctx.fillText("SpaceChico AR • Mesa", size / 2, size + 36);
       const a = document.createElement("a");
-      a.download = "SpaceChico_AR_QRCode.png";
+      a.download = "SpaceChico_Mesa_AR_QRCode.png";
       a.href = c.toDataURL("image/png");
       a.click();
     });
