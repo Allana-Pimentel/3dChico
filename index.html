@@ -3,27 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>SpaceChico 3D • Realidade Aumentada</title>
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <title>SpaceChico • Portal Dimensional 3D</title>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
   <style>
     :root {
-      --bg-deep: #070612;
-      --bg-nebula-1: rgba(114, 66, 219, 0.28);
-      --bg-nebula-2: rgba(34, 243, 255, 0.20);
       --cyan: #22f3ff;
-      --cyan-soft: rgba(34, 243, 255, 0.22);
       --purple: #9b6dff;
-      --glass: rgba(16, 14, 34, 0.72);
-      --glass-border: rgba(255, 255, 255, 0.14);
-      --text-main: #f6f7ff;
-      --text-muted: #a6a8c9;
+      --glass: rgba(12, 10, 28, 0.62);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #f5f7ff;
+      --muted: #a5a8cc;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -31,37 +36,26 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      background: #04030c;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg-deep);
-      color: var(--text-main);
+      color: var(--text);
+      touch-action: none;
     }
 
-    /* Cosmic Background */
-    .cosmos {
-      position: fixed;
-      inset: 0;
-      background:
-        radial-gradient(circle at 22% 24%, var(--bg-nebula-1), transparent 48%),
-        radial-gradient(circle at 80% 68%, var(--bg-nebula-2), transparent 52%),
-        radial-gradient(circle at 50% 50%, #120f2b 0%, #06050f 100%);
-      z-index: 0;
-    }
-
-    canvas#stars {
+    #scene-container {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       z-index: 1;
-      pointer-events: none;
     }
 
-    /* Top Header */
-    .top-bar {
+    /* Minimal Floating HUD */
+    .hud-top {
       position: fixed;
-      top: max(14px, env(safe-area-inset-top));
-      left: 16px;
-      right: 16px;
+      top: max(12px, env(safe-area-inset-top));
+      left: 14px;
+      right: 14px;
       z-index: 10;
       display: flex;
       align-items: center;
@@ -69,207 +63,140 @@
       pointer-events: none;
     }
 
-    .brand-badge {
-      pointer-events: auto;
-      display: flex;
+    .title-pill {
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 14px;
-      background: var(--glass);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--glass-border);
+      gap: 8px;
+      padding: 7px 13px;
       border-radius: 999px;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
     }
 
-    .neon-dot {
-      width: 10px;
-      height: 10px;
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: var(--cyan);
-      box-shadow: 0 0 12px var(--cyan), 0 0 22px var(--cyan);
-      animation: dotPulse 2s ease-in-out infinite;
+      box-shadow: 0 0 10px var(--cyan);
+      animation: pulseDot 2s ease-in-out infinite;
     }
 
-    @keyframes dotPulse {
-      0%, 100% { transform: scale(0.9); opacity: 0.75; }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(0.85); opacity: 0.7; }
       50% { transform: scale(1.25); opacity: 1; }
     }
 
-    .brand-title {
-      font-weight: 700;
-      font-size: 0.92rem;
-      letter-spacing: 0.02em;
-    }
-
-    .brand-sub {
-      font-size: 0.72rem;
-      color: var(--cyan);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    .qr-trigger-btn {
+    .hud-actions {
+      display: flex;
+      gap: 8px;
       pointer-events: auto;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text);
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 9px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(34, 243, 255, 0.38);
-      background: rgba(16, 18, 42, 0.8);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      color: var(--text-main);
-      font-size: 0.82rem;
-      font-weight: 600;
+      justify-content: center;
       cursor: pointer;
-      transition: all 0.2s ease;
-      box-shadow: 0 4px 18px rgba(34, 243, 255, 0.14);
+      transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+      font-size: 0.95rem;
     }
 
-    .qr-trigger-btn:hover {
-      border-color: var(--cyan);
-      background: rgba(34, 243, 255, 0.15);
-      transform: translateY(-1px);
+    .icon-btn:hover, .icon-btn.active {
+      border-color: rgba(34, 243, 255, 0.6);
+      background: rgba(34, 243, 255, 0.16);
     }
 
-    /* 3D Model Viewer */
-    model-viewer {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 2;
-      --poster-color: transparent;
-      --progress-bar-color: #22f3ff;
-      --progress-bar-height: 3px;
-      filter: drop-shadow(0 0 28px rgba(34, 243, 255, 0.16));
+    .icon-btn:active {
+      transform: scale(0.92);
     }
 
-    model-viewer::part(default-ar-button) {
-      display: none;
-    }
-
-    /* Subtle cyan floor aura under SpaceChico */
-    .holo-ring {
-      position: fixed;
-      left: 50%;
-      bottom: 24%;
-      transform: translateX(-50%) rotateX(74deg);
-      width: min(280px, 68vw);
-      height: min(280px, 68vw);
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(34, 243, 255, 0.24) 0%, rgba(155, 109, 255, 0.12) 45%, transparent 70%);
-      border: 1.5px solid rgba(34, 243, 255, 0.28);
-      box-shadow: 0 0 36px rgba(34, 243, 255, 0.22);
-      z-index: 1;
-      pointer-events: none;
-      animation: ringBreathe 4s ease-in-out infinite;
-    }
-
-    @keyframes ringBreathe {
-      0%, 100% { transform: translateX(-50%) rotateX(74deg) scale(0.92); opacity: 0.65; }
-      50% { transform: translateX(-50%) rotateX(74deg) scale(1.06); opacity: 1; }
-    }
-
-    /* Bottom Controls Dock */
-    .bottom-dock {
+    /* Subtle Bottom Story / Interaction Whisper */
+    .hud-bottom {
       position: fixed;
       left: 16px;
       right: 16px;
-      bottom: max(18px, env(safe-area-inset-bottom));
+      bottom: max(16px, env(safe-area-inset-bottom));
       z-index: 10;
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 11px;
+      justify-content: center;
       pointer-events: none;
     }
 
-    .hint-pill {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      background: rgba(10, 9, 24, 0.62);
-      padding: 5px 12px;
+    .whisper-pill {
+      padding: 7px 15px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(8px);
+      background: rgba(8, 7, 20, 0.58);
+      border: 1px solid rgba(34, 243, 255, 0.22);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: rgba(240, 244, 255, 0.88);
+      font-size: 0.76rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      text-align: center;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
     }
 
-    /* Animation Switcher */
-    .anim-tabs {
-      pointer-events: auto;
+    .whisper-pill.hidden {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    /* Loading Overlay */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: radial-gradient(circle at 50% 42%, #151033 0%, #04030c 75%);
       display: flex;
-      gap: 6px;
-      padding: 5px;
-      background: var(--glass);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--glass-border);
-      border-radius: 999px;
-      max-width: 100%;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-
-    .anim-tabs::-webkit-scrollbar {
-      display: none;
-    }
-
-    .anim-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: all 0.22s ease;
-    }
-
-    .anim-btn.active {
-      background: linear-gradient(135deg, rgba(34, 243, 255, 0.24), rgba(155, 109, 255, 0.34));
-      color: #ffffff;
-      border: 1px solid rgba(34, 243, 255, 0.48);
-      box-shadow: 0 0 16px rgba(34, 243, 255, 0.22);
-    }
-
-    /* Main AR Launch CTA */
-    .ar-cta-btn {
-      pointer-events: auto;
-      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      width: min(360px, 100%);
-      padding: 15px 24px;
-      border-radius: 999px;
-      border: 1px solid rgba(34, 243, 255, 0.65);
-      background: linear-gradient(135deg, #1ad9eb 0%, #6e48e8 100%);
-      color: #ffffff;
-      font-size: 0.98rem;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-      cursor: pointer;
-      box-shadow:
-        0 10px 30px rgba(34, 243, 255, 0.32),
-        0 0 0 1px rgba(255, 255, 255, 0.15) inset;
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      gap: 14px;
+      transition: opacity 0.55s ease;
     }
 
-    .ar-cta-btn:active {
-      transform: scale(0.97);
+    #loader.fade-out {
+      opacity: 0;
+      pointer-events: none;
     }
 
-    .ar-cta-btn svg {
-      width: 21px;
-      height: 21px;
-      flex-shrink: 0;
+    .portal-spinner {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 3px solid rgba(155, 109, 255, 0.22);
+      border-top-color: var(--cyan);
+      border-right-color: var(--purple);
+      animation: spin 0.9s linear infinite;
+      box-shadow: 0 0 24px rgba(34, 243, 255, 0.35);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loader-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
     }
 
     /* QR Code Modal */
@@ -277,7 +204,7 @@
       position: fixed;
       inset: 0;
       z-index: 50;
-      background: rgba(5, 4, 15, 0.78);
+      background: rgba(4, 3, 14, 0.82);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       display: none;
@@ -291,350 +218,1342 @@
     }
 
     .qr-card {
-      width: min(390px, 100%);
-      background: linear-gradient(180deg, #171433 0%, #0e0c22 100%);
-      border: 1px solid rgba(34, 243, 255, 0.35);
-      border-radius: 26px;
-      padding: 24px 22px;
+      width: min(380px, 100%);
+      background: linear-gradient(180deg, #171336 0%, #0c0a1f 100%);
+      border: 1px solid rgba(34, 243, 255, 0.38);
+      border-radius: 24px;
+      padding: 22px 20px;
       text-align: center;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(34, 243, 255, 0.14);
       position: relative;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 36px rgba(34, 243, 255, 0.16);
     }
 
     .close-modal {
       position: absolute;
-      top: 14px;
-      right: 14px;
+      top: 12px;
+      right: 12px;
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      border: 1px solid var(--glass-border);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text-main);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
       font-size: 1.1rem;
       cursor: pointer;
     }
 
     .qr-card h2 {
-      font-size: 1.18rem;
+      font-size: 1.12rem;
       margin-bottom: 6px;
     }
 
     .qr-card p {
-      font-size: 0.83rem;
-      color: var(--text-muted);
-      line-height: 1.45;
-      margin-bottom: 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.4;
+      margin-bottom: 14px;
     }
 
     .qr-box {
       background: #ffffff;
-      padding: 16px;
-      border-radius: 20px;
+      padding: 14px;
+      border-radius: 18px;
       display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 14px;
-      box-shadow: 0 0 28px rgba(34, 243, 255, 0.28);
+      margin-bottom: 12px;
+      box-shadow: 0 0 26px rgba(34, 243, 255, 0.28);
     }
 
-    .qr-box img, .qr-box svg {
+    .qr-box svg {
+      width: 200px;
+      height: 200px;
       display: block;
-      width: 210px;
-      height: 210px;
-    }
-
-    .url-input-group {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 4px;
-      text-align: left;
-    }
-
-    .url-input-group label {
-      font-size: 0.72rem;
-      color: var(--cyan);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
     }
 
     .url-input {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--glass-border);
-      background: rgba(0, 0, 0, 0.35);
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.38);
       color: #fff;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       outline: none;
-    }
-
-    .url-input:focus {
-      border-color: var(--cyan);
+      margin-bottom: 10px;
     }
 
     .qr-actions {
       display: flex;
-      gap: 10px;
-      margin-top: 14px;
+      gap: 8px;
     }
 
-    .qr-action-btn {
+    .qr-btn {
       flex: 1;
-      padding: 11px 14px;
-      border-radius: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
       border: 1px solid rgba(34, 243, 255, 0.4);
       background: rgba(34, 243, 255, 0.14);
       color: #fff;
       font-weight: 600;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       cursor: pointer;
     }
 
-    .qr-action-btn.primary {
-      background: linear-gradient(135deg, #1ad9eb, #6e48e8);
+    .qr-btn.primary {
+      background: linear-gradient(135deg, #1ad9eb, #7048e8);
       border: none;
-    }
-
-    .wifi-tip {
-      margin-top: 12px;
-      font-size: 0.74rem;
-      color: #9da0c4;
-      background: rgba(255, 255, 255, 0.04);
-      padding: 8px 10px;
-      border-radius: 10px;
     }
   </style>
 </head>
 <body>
-  <div class="cosmos"></div>
-  <canvas id="stars"></canvas>
-  <div class="holo-ring" id="holoRing"></div>
-
-  <!-- Header -->
-  <header class="top-bar">
-    <div class="brand-badge">
-      <span class="neon-dot" id="statusDot"></span>
-      <div>
-        <div class="brand-title">SpaceChico 3D</div>
-        <div class="brand-sub">WebAR • Gravidade Zero</div>
-      </div>
-    </div>
-
-    <button class="qr-trigger-btn" id="openQrBtn" type="button">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-        <path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3"></path>
-      </svg>
-      QR Code
-    </button>
-  </header>
-
-  <!-- 3D & AR Viewer -->
-  <model-viewer
-    id="chicoViewer"
-    src="./SpaceChico_Animated.glb"
-    alt="SpaceChico astronauta 3D animado flutuando em gravidade zero"
-    autoplay
-    animation-name="Flutuacao_ZeroG"
-    camera-controls
-    touch-action="pan-y"
-    camera-orbit="0deg 80deg 105%"
-    min-camera-orbit="auto 25deg auto"
-    max-camera-orbit="auto 125deg auto"
-    field-of-view="32deg"
-    shadow-intensity="1.1"
-    shadow-softness="0.85"
-    exposure="1.08"
-    tone-mapping="neutral"
-    ar
-    ar-modes="scene-viewer quick-look webxr"
-    ar-scale="auto"
-    ar-placement="floor"
-  ></model-viewer>
-
-  <!-- Bottom Controls -->
-  <div class="bottom-dock">
-    <div class="hint-pill" id="hintText">Arraste para girar • Toque no Chico para pulso neon</div>
-
-    <div class="anim-tabs" role="tablist" aria-label="Modos de animação">
-      <button class="anim-btn active" data-anim="Flutuacao_ZeroG" data-speed="1" type="button">
-        🧑‍🚀 Gravidade Zero
-      </button>
-      <button class="anim-btn" data-anim="Orbita_360" data-speed="1" type="button">
-        🪐 Órbita 360°
-      </button>
-      <button class="anim-btn" data-anim="Pulso_Turbo_Neon" data-speed="1" type="button">
-        ⚡ Turbo Neon
-      </button>
-    </div>
-
-    <button class="ar-cta-btn" id="arLaunchBtn" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path>
-        <path d="M12 12l8-4.5"></path>
-        <path d="M12 12v9"></path>
-        <path d="M12 12L4 7.5"></path>
-      </svg>
-      <span>Ver em Realidade Aumentada</span>
-    </button>
+  <div id="loader">
+    <div class="portal-spinner"></div>
+    <div class="loader-label">Abrindo Portal Dimensional...</div>
   </div>
 
-  <!-- QR Code Modal -->
+  <div id="scene-container"></div>
+
+  <!-- Minimal Top Bar -->
+  <header class="hud-top">
+    <div class="title-pill">
+      <span class="pulse-dot"></span>
+      <span>SpaceChico</span>
+    </div>
+
+    <div class="hud-actions">
+      <button class="icon-btn" id="replayBtn" title="Repetir entrada do Portal" aria-label="Repetir entrada">↻</button>
+      <button class="icon-btn" id="soundBtn" title="Ativar/Desativar som espacial" aria-label="Som">🔇</button>
+      <button class="icon-btn" id="qrBtn" title="Mostrar QR Code" aria-label="QR Code">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          <path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Subtle Dynamic Hint -->
+  <div class="hud-bottom">
+    <div class="whisper-pill" id="whisperPill">Abrindo fenda espacial...</div>
+  </div>
+
+  <!-- QR Modal -->
   <div class="modal-backdrop" id="qrModal" aria-hidden="true">
     <div class="qr-card">
       <button class="close-modal" id="closeQrBtn" aria-label="Fechar">×</button>
-      <h2>Escaneie com o Celular</h2>
-      <p>Aponte a câmera do celular para abrir o SpaceChico animado em 3D e projetá-lo na mesa ou no chão.</p>
-
+      <h2>QR Code • SpaceChico 3D</h2>
+      <p>Aponte a câmera do celular para assistir à cena interativa do SpaceChico.</p>
       <div class="qr-box" id="qrContainer"></div>
-
-      <div class="url-input-group">
-        <label for="qrUrlInput">Link do QR Code</label>
-        <input class="url-input" id="qrUrlInput" type="url" spellcheck="false" />
-      </div>
-
+      <input class="url-input" id="qrUrlInput" type="url" spellcheck="false" />
       <div class="qr-actions">
-        <button class="qr-action-btn" id="copyUrlBtn" type="button">Copiar Link</button>
-        <button class="qr-action-btn primary" id="downloadQrBtn" type="button">Baixar QR PNG</button>
-      </div>
-
-      <div class="wifi-tip" id="wifiTip">
-        Dica: em teste local, conecte o celular na mesma rede Wi-Fi deste computador.
+        <button class="qr-btn" id="copyUrlBtn" type="button">Copiar Link</button>
+        <button class="qr-btn primary" id="downloadQrBtn" type="button">Baixar PNG</button>
       </div>
     </div>
   </div>
 
-  <script>
-    // =========================================================================
-    // 1. Starfield Cosmic Canvas
-    // =========================================================================
-    const starCanvas = document.getElementById("stars");
-    const sctx = starCanvas.getContext("2d");
-    let stars = [];
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+    import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+    import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
-    function resizeStars() {
-      starCanvas.width = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
-      starCanvas.height = window.innerHeight * Math.min(window.devicePixelRatio || 1, 2);
-      const count = Math.min(130, Math.floor((window.innerWidth * window.innerHeight) / 7500));
-      stars = Array.from({ length: count }, () => ({
-        x: Math.random() * starCanvas.width,
-        y: Math.random() * starCanvas.height,
-        r: Math.random() * 1.9 + 0.4,
-        phase: Math.random() * Math.PI * 2,
-        speed: Math.random() * 0.025 + 0.008,
-        cyan: Math.random() > 0.72
-      }));
+    // =========================================================================
+    // 1. SYNTHESIZED CUTE SCI-FI WEB AUDIO (Zero external files!)
+    // =========================================================================
+    class SpaceAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.unlocked = false;
+        this.lastSparkle = 0;
+      }
+
+      unlock(forceEnable = false) {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+        if (!this.unlocked || forceEnable) {
+          this.unlocked = true;
+          this.enabled = true;
+          document.getElementById("soundBtn").textContent = "🔊";
+          document.getElementById("soundBtn").classList.add("active");
+        }
+      }
+
+      toggle() {
+        if (!this.ctx) {
+          this.unlock(true);
+          this.playChime(660, 0.12);
+          return;
+        }
+        this.enabled = !this.enabled;
+        const btn = document.getElementById("soundBtn");
+        btn.textContent = this.enabled ? "🔊" : "🔇";
+        btn.classList.toggle("active", this.enabled);
+        if (this.enabled && this.ctx.state === "suspended") this.ctx.resume();
+      }
+
+      playTone(freqStart, freqEnd, dur, type = "sine", vol = 0.08) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(30, freqEnd), now + dur);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      playThump() {
+        this.playTone(150, 48, 0.14, "triangle", 0.13);
+      }
+
+      playCrateBurst() {
+        this.playTone(240, 880, 0.32, "sine", 0.1);
+        setTimeout(() => this.playTone(660, 1320, 0.28, "triangle", 0.07), 80);
+      }
+
+      playPew() {
+        this.playTone(1250, 210, 0.22, "sawtooth", 0.07);
+        this.playTone(1600, 340, 0.18, "sine", 0.09);
+      }
+
+      playPurr() {
+        if (!this.enabled || !this.ctx) return;
+        // Cute melodic trill + soft purr
+        [523, 659, 784, 1046].forEach((f, i) => {
+          setTimeout(() => this.playTone(f, f * 1.06, 0.14, "sine", 0.055), i * 65);
+        });
+      }
+
+      playFlip() {
+        this.playTone(380, 980, 0.35, "sine", 0.08);
+      }
+
+      playChime(freq = 880, dur = 0.1) {
+        const now = performance.now();
+        if (now - this.lastSparkle < 85) return;
+        this.lastSparkle = now;
+        this.playTone(freq, freq * 1.25, dur, "sine", 0.035);
+      }
     }
-    window.addEventListener("resize", resizeStars);
-    resizeStars();
+
+    const sfx = new SpaceAudio();
 
     // =========================================================================
-    // 2. Dynamic Emissive Neon Pulse + Tap Surge on <model-viewer>
+    // 2. THREE.JS SCENE, CAMERA & UNREAL BLOOM COMPOSER
     // =========================================================================
-    const viewer = document.getElementById("chicoViewer");
-    const holoRing = document.getElementById("holoRing");
-    let cyanMat = null;
-    let eyeMat = null;
-    let currentClip = "Flutuacao_ZeroG";
-    let tapBoost = 0;
+    const container = document.getElementById("scene-container");
+    const whisperPill = document.getElementById("whisperPill");
 
-    viewer.addEventListener("load", () => {
-      const mats = viewer.model?.materials || [];
-      cyanMat = mats.find(m => m.name === "Mat_CyanGlow") || null;
-      eyeMat = mats.find(m => m.name === "Mat_EyeYellow") || null;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050411);
+    scene.fog = new THREE.FogExp2(0x050411, 0.055);
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 60);
+    const camBase = { x: 0, y: 0.32, z: 5.2 };
+
+    function computeCameraBase() {
+      const aspect = window.innerWidth / window.innerHeight;
+      camBase.z = aspect < 0.78 ? 4.75 + Math.max(0, (0.68 - aspect) * 3.6) : 4.55;
+      camBase.y = aspect < 0.78 ? 0.34 : 0.38;
+    }
+    computeCameraBase();
+    camera.position.set(camBase.x, camBase.y, camBase.z);
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.72,  // strength
+      0.48,  // radius
+      0.86   // high threshold so only HDR neon glows, keeping white fur/suit crisp!
+    );
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
+
+    // =========================================================================
+    // 3. LIGHTING (Portal Top Glow + Cyan Beam + Rim Lights + Firefly Dynamic Light)
+    // =========================================================================
+    const ambientLight = new THREE.AmbientLight(0x8880c8, 1.05);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xf6f2ff, 1.55);
+    keyLight.position.set(2.2, 3.2, 4.0);
+    scene.add(keyLight);
+
+    const rimPurple = new THREE.PointLight(0x9b5cff, 4.5, 9.0, 1.6);
+    rimPurple.position.set(-2.0, 2.1, -1.4);
+    scene.add(rimPurple);
+
+    const portalLight = new THREE.PointLight(0x22f3ff, 5.5, 8.5, 1.5);
+    portalLight.position.set(0, 2.15, 0.2);
+    scene.add(portalLight);
+
+    // Dynamic light attached to the Firefly Orb so Chico's glass helmet & face catch real cyan reflections!
+    const fireflyLight = new THREE.PointLight(0x22f3ff, 3.4, 3.2, 1.8);
+    scene.add(fireflyLight);
+
+    // =========================================================================
+    // 4. DEEP SPACE STARFIELD + FLOATING COSMIC CRYSTALS
+    // =========================================================================
+    const starsGeo = new THREE.BufferGeometry();
+    const STAR_COUNT = 520;
+    const starPos = new Float32Array(STAR_COUNT * 3);
+    const starCol = new Float32Array(STAR_COUNT * 3);
+    for (let i = 0; i < STAR_COUNT; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 18;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 20;
+      starPos[i * 3 + 2] = -2.0 - Math.random() * 14;
+      const c = Math.random() > 0.7
+        ? new THREE.Color(0x55f6ff)
+        : Math.random() > 0.5
+          ? new THREE.Color(0xc29eff)
+          : new THREE.Color(0xffffff);
+      starCol[i * 3] = c.r;
+      starCol[i * 3 + 1] = c.g;
+      starCol[i * 3 + 2] = c.b;
+    }
+    starsGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+    starsGeo.setAttribute("color", new THREE.BufferAttribute(starCol, 3));
+    const starsMat = new THREE.PointsMaterial({
+      size: 0.055,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const starField = new THREE.Points(starsGeo, starsMat);
+    scene.add(starField);
+
+    // =========================================================================
+    // 5. TOP DIMENSIONAL VORTEX PORTAL (#9) + TRACTOR BEAM (#8)
+    // =========================================================================
+    const PORTAL_Y = 2.08;
+    const portalGroup = new THREE.Group();
+    portalGroup.position.set(0, PORTAL_Y, -0.15);
+    portalGroup.rotation.x = 1.24; // Tilted so viewer sees swirling vortex face from below
+    scene.add(portalGroup);
+
+    const portalUniforms = {
+      uTime: { value: 0 },
+      uOpen: { value: 0 }
+    };
+
+    const portalShaderMat = new THREE.ShaderMaterial({
+      uniforms: portalUniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv * 2.0 - 1.0;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uOpen;
+        varying vec2 vUv;
+        void main() {
+          float r = length(vUv);
+          if (r > 1.0) discard;
+          float angle = atan(vUv.y, vUv.x);
+          float swirl = sin(angle * 5.0 - r * 13.0 + uTime * 4.5);
+          float swirl2 = cos(angle * 3.0 + r * 9.0 - uTime * 3.1);
+          float ring = smoothstep(0.98, 0.72, r) * smoothstep(0.03, 0.26, r);
+          float core = smoothstep(0.42, 0.0, r);
+
+          vec3 colPurple = vec3(0.75, 0.32, 1.65);
+          vec3 colCyan = vec3(0.25, 1.75, 1.95);
+          vec3 col = mix(colPurple, colCyan, 0.5 + 0.5 * swirl);
+          col += colCyan * (0.35 * swirl2 + 0.85 * core);
+
+          float rimGlow = exp(-pow((r - 0.78) * 7.5, 2.0)) * 1.4;
+          float alpha = clamp((ring * (0.65 + 0.35 * swirl) + rimGlow + core * 0.85) * uOpen, 0.0, 1.0);
+          gl_FragColor = vec4(col * 1.35, alpha);
+        }
+      `
     });
 
-    // Interactive tap boost: tapping SpaceChico triggers an extra neon surge!
-    viewer.addEventListener("click", () => {
-      tapBoost = 1.0;
+    const portalDisc = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 2.35), portalShaderMat);
+    portalGroup.add(portalDisc);
+
+    // Outer spinning energy torus around portal
+    const portalRimMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.3, 1.8, 2.0),
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending
+    });
+    const portalRim = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.022, 12, 64), portalRimMat);
+    portalGroup.add(portalRim);
+
+    // Tractor Beam Cone (#8) + Descending Energy Rings
+    const beamGroup = new THREE.Group();
+    scene.add(beamGroup);
+
+    const beamUniforms = {
+      uTime: { value: 0 },
+      uPower: { value: 0 }
+    };
+    const beamMat = new THREE.ShaderMaterial({
+      uniforms: beamUniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uPower;
+        varying vec2 vUv;
+        void main() {
+          // vUv.y: 1 at top (portal), 0 at bottom
+          float vertFade = smoothstep(0.0, 0.38, vUv.y) * smoothstep(1.0, 0.82, vUv.y);
+          float scanRings = 0.55 + 0.45 * sin(vUv.y * 34.0 + uTime * 5.2);
+          float edgeSoft = 0.65 + 0.35 * sin(vUv.x * 6.28318 * 2.0 + uTime);
+          vec3 beamCol = mix(vec3(0.45, 0.25, 1.1), vec3(0.16, 1.35, 1.55), scanRings);
+          float alpha = vertFade * (0.09 + 0.07 * scanRings) * edgeSoft * uPower;
+          gl_FragColor = vec4(beamCol, alpha);
+        }
+      `
     });
 
-    function animateFrame(now) {
-      // Render twinkling starfield
-      sctx.clearRect(0, 0, starCanvas.width, starCanvas.height);
-      for (const st of stars) {
-        st.phase += st.speed;
-        const alpha = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(st.phase));
-        sctx.fillStyle = st.cyan
-          ? `rgba(34, 243, 255, ${alpha.toFixed(3)})`
-          : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-        sctx.beginPath();
-        sctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-        sctx.fill();
-      }
+    const BEAM_HEIGHT = 3.85;
+    const beamGeo = new THREE.CylinderGeometry(0.58, 1.18, BEAM_HEIGHT, 40, 1, true);
+    const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+    beamMesh.position.set(0, PORTAL_Y - BEAM_HEIGHT * 0.5, -0.1);
+    beamGroup.add(beamMesh);
 
-      // Modulate emissive neon glow in real time
-      const t = now * 0.001;
-      const freq = currentClip === "Pulso_Turbo_Neon" ? 1.0 : 0.5;
-      const wave = 0.5 - 0.5 * Math.cos(2 * Math.PI * freq * t);
-      tapBoost *= 0.93;
-
-      const glowPower = Math.min(1.8, 0.32 + 0.68 * wave + 0.85 * tapBoost);
-      if (cyanMat) {
-        cyanMat.setEmissiveFactor([
-          0.16 + 0.34 * glowPower,
-          0.62 + 0.38 * glowPower,
-          0.72 + 0.28 * glowPower
-        ]);
-      }
-      if (eyeMat) {
-        const eyeShimmer = 0.36 + 0.14 * Math.sin(t * 2.2) + 0.25 * tapBoost;
-        eyeMat.setEmissiveFactor([eyeShimmer, eyeShimmer * 1.08, 0.09]);
-      }
-
-      const dropRadius = Math.round(18 + 22 * wave + 26 * tapBoost);
-      const dropAlpha = (0.12 + 0.16 * wave + 0.24 * tapBoost).toFixed(2);
-      viewer.style.filter = `drop-shadow(0 0 ${dropRadius}px rgba(34, 243, 255, ${dropAlpha}))`;
-
-      requestAnimationFrame(animateFrame);
+    // Descending Halo Rings inside the Tractor Beam
+    const beamRings = [];
+    const ringMatBase = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.25, 1.65, 1.85),
+      transparent: true,
+      opacity: 0.45,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    for (let i = 0; i < 4; i++) {
+      const rm = ringMatBase.clone();
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.011, 8, 48), rm);
+      ring.rotation.x = Math.PI * 0.5;
+      ring.userData.offset = i / 4;
+      beamGroup.add(ring);
+      beamRings.push(ring);
     }
-    requestAnimationFrame(animateFrame);
 
     // =========================================================================
-    // 3. Animation Switcher Pills
+    // 6. SCI-FI SECRET CONTAINMENT CRATE (#10) + FLOATING DEBRIS LAYERS (#5)
     // =========================================================================
-    document.querySelectorAll(".anim-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".anim-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentClip = btn.dataset.anim;
-        viewer.animationName = currentClip;
-        viewer.play();
-        tapBoost = 0.75;
+    const crateRoot = new THREE.Group();
+    scene.add(crateRoot);
+
+    const hullMat = new THREE.MeshStandardMaterial({
+      color: 0x1d163b,
+      metalness: 0.78,
+      roughness: 0.26
+    });
+    const trimGlowMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.28, 1.75, 1.95)
+    });
+    const innerDarkMat = new THREE.MeshBasicMaterial({
+      color: 0x030208
+    });
+
+    // Back interior panel (keeps interior dark behind Chico while letting his glowing eyes shine through the front slit!)
+    const crateBackCore = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.44, 0.08), innerDarkMat);
+    crateBackCore.position.set(0, 0, -0.50);
+    crateRoot.add(crateBackCore);
+
+    const cratePanels = [];
+
+    function createSciFiPanel(w, h, d, basePos, burstVel, burstRot, isFrontDoor = 0) {
+      const g = new THREE.Group();
+      g.position.copy(basePos);
+
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hullMat);
+      g.add(plate);
+
+      // Glowing neon strip along the panel edge
+      const strip = new THREE.Mesh(
+        new THREE.BoxGeometry(isFrontDoor !== 0 ? 0.028 : w * 0.72, isFrontDoor !== 0 ? h * 0.82 : 0.028, d + 0.015),
+        trimGlowMat
+      );
+      if (isFrontDoor !== 0) {
+        strip.position.x = isFrontDoor * (-w * 0.46); // Right along the center seam!
+      }
+      g.add(strip);
+
+      g.userData = {
+        basePos: basePos.clone(),
+        burstDir: burstVel.clone(),
+        burstRot: burstRot.clone(),
+        isFrontDoor, // -1 left door, +1 right door, 0 other
+        floatSeed: Math.random() * Math.PI * 2
+      };
+      crateRoot.add(g);
+      cratePanels.push(g);
+      return g;
+    }
+
+    // Front Left & Right Doors (crack open first so glowing yellow eyes peek out!)
+    createSciFiPanel(0.56, 1.44, 0.08, new THREE.Vector3(-0.285, 0, 0.52), new THREE.Vector3(-1.55, 0.25, -1.65), new THREE.Vector3(0.4, -0.9, 0.5), -1);
+    createSciFiPanel(0.56, 1.44, 0.08, new THREE.Vector3(0.285, 0, 0.52), new THREE.Vector3(1.55, -0.2, -1.75), new THREE.Vector3(-0.35, 0.85, -0.45), 1);
+    // Side, Top & Bottom Panels
+    createSciFiPanel(0.08, 1.38, 0.98, new THREE.Vector3(-0.56, 0, 0), new THREE.Vector3(-1.85, 0.65, -2.1), new THREE.Vector3(0.6, 0.5, -0.7), 0);
+    createSciFiPanel(0.08, 1.38, 0.98, new THREE.Vector3(0.56, 0, 0), new THREE.Vector3(1.85, -0.55, -2.1), new THREE.Vector3(-0.5, -0.6, 0.6), 0);
+    createSciFiPanel(1.16, 0.09, 1.08, new THREE.Vector3(0, 0.74, 0), new THREE.Vector3(-0.7, 1.45, -2.2), new THREE.Vector3(-0.8, 0.3, 0.4), 0);
+    createSciFiPanel(1.16, 0.09, 1.08, new THREE.Vector3(0, -0.74, 0), new THREE.Vector3(0.75, -1.45, -1.9), new THREE.Vector3(0.7, -0.4, -0.5), 0);
+
+    // =========================================================================
+    // 7. CYAN ENERGY FIREFLY ORB (#6) + PARTICLE BURSTS + RAYGUN LASER BEAM (#3)
+    // =========================================================================
+    const fireflyGroup = new THREE.Group();
+    scene.add(fireflyGroup);
+
+    const fireflyCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.068, 20, 20),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 2.2, 2.5) })
+    );
+    const fireflyHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.145, 20, 20),
+      new THREE.MeshBasicMaterial({
+        color: new THREE.Color(0.18, 1.3, 1.6),
+        transparent: true,
+        opacity: 0.38,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    fireflyGroup.add(fireflyCore, fireflyHalo);
+
+    // Interactive Particle Pool (trail sparkles, crate burst, laser star explosion, star shower)
+    const MAX_PARTICLES = 260;
+    const pPositions = new Float32Array(MAX_PARTICLES * 3);
+    const pColors = new Float32Array(MAX_PARTICLES * 3);
+    const particlePool = Array.from({ length: MAX_PARTICLES }, () => ({
+      life: 0,
+      maxLife: 1,
+      pos: new THREE.Vector3(),
+      vel: new THREE.Vector3(),
+      col: new THREE.Color()
+    }));
+
+    for (let i = 0; i < MAX_PARTICLES; i++) pPositions[i * 3 + 2] = -999;
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
+    pGeo.setAttribute("color", new THREE.BufferAttribute(pColors, 3));
+    const pMat = new THREE.PointsMaterial({
+      size: 0.095,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const particlePoints = new THREE.Points(pGeo, pMat);
+    scene.add(particlePoints);
+
+    let pCursor = 0;
+    function spawnParticle(pos, vel, hexColor, maxLife = 1.0) {
+      const p = particlePool[pCursor];
+      pCursor = (pCursor + 1) % MAX_PARTICLES;
+      p.pos.copy(pos);
+      p.vel.copy(vel);
+      p.col.set(hexColor).multiplyScalar(1.8); // HDR bloom!
+      p.maxLife = maxLife;
+      p.life = maxLife;
+    }
+
+    function spawnBurst(origin, count = 36, speed = 1.9, palette = [0x22f3ff, 0x9b6dff, 0xfff07c]) {
+      for (let i = 0; i < count; i++) {
+        const u = Math.random();
+        const v = Math.random();
+        const theta = u * 2.0 * Math.PI;
+        const phi = Math.acos(2.0 * v - 1.0);
+        const r = (0.35 + 0.65 * Math.random()) * speed;
+        const vel = new THREE.Vector3(
+          r * Math.sin(phi) * Math.cos(theta),
+          r * Math.sin(phi) * Math.sin(theta),
+          r * Math.cos(phi)
+        );
+        const col = palette[i % palette.length];
+        spawnParticle(origin, vel, col, 0.75 + Math.random() * 0.7);
+      }
+    }
+
+    // Raygun Laser Beam Mesh
+    const laserMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(0.45, 2.4, 2.6),
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const laserGeo = new THREE.CylinderGeometry(0.022, 0.032, 1.0, 12);
+    laserGeo.translate(0, 0.5, 0);
+    laserGeo.rotateX(Math.PI * 0.5);
+    const laserMesh = new THREE.Mesh(laserGeo, laserMat);
+    laserMesh.visible = false;
+    scene.add(laserMesh);
+
+    // =========================================================================
+    // 8. LOAD SPACECHICO & WIRE ARTICULATED JOINTS
+    // =========================================================================
+    const chicoAnchor = new THREE.Group();
+    scene.add(chicoAnchor);
+
+    const joints = {};
+    const bodyMaterials = [];
+    let cyanGlowMat = null;
+    let eyeYellowMat = null;
+    let eyeHighlightMat = null;
+    let chicoLoaded = false;
+
+    const loader = new GLTFLoader();
+    loader.load("./SpaceChico_Animated.glb", (gltf) => {
+      const model = gltf.scene;
+      // Restore normalized scene scale (~1.42 units tall, ideal for 9:16 portrait stage)
+      const rootNode = model.getObjectByName("SpaceChico_Root") || model;
+      rootNode.scale.setScalar(0.88);
+
+      // Center vertically around Chico's torso (`y ~ 0.78 * 0.88 = 0.68`)
+      model.position.set(0, -0.68, 0);
+      chicoAnchor.add(model);
+
+      // Grab articulated nodes created in SpaceChico_Animated.glb
+      const names = [
+        "Float_Body", "Head_Group", "LeftEar", "RightEar",
+        "LeftEye_Group", "LeftEye_Outline", "LeftEye_Inner",
+        "RightEye_Group", "RightEye_Outline", "RightEye_Inner",
+        "RaygunArm_Group", "RightArm_Group", "LeftLeg_Group", "RightLeg_Group",
+        "Tail_Group", "Helmet_Glass",
+        "ChestCore_Solid", "ChestCore_Halo", "RaygunTip_Solid", "RaygunTip_Halo"
+      ];
+      for (const nm of names) {
+        joints[nm] = model.getObjectByName(nm);
+        if (joints[nm]) {
+          joints[nm].userData.restPos = joints[nm].position.clone();
+          joints[nm].userData.restQuat = joints[nm].quaternion.clone();
+        }
+      }
+
+      // Tune materials so Neon/Eyes glow in HDR Bloom while Fur/Suit remain crisp
+      model.traverse((child) => {
+        if (!child.isMesh || !child.material) return;
+        const m = child.material;
+        if (m.name === "Mat_CyanGlow" || m.name === "Mat_CyanHalo" || m.name === "Mat_CyanAura") {
+          m.emissive = new THREE.Color(0x22f3ff);
+          m.emissiveIntensity = m.name === "Mat_CyanGlow" ? 2.1 : 1.3;
+          if (m.name === "Mat_CyanGlow") cyanGlowMat = m;
+        } else if (m.name === "Mat_EyeYellow") {
+          m.emissive = new THREE.Color(0xdcf542);
+          m.emissiveIntensity = 0.72;
+          eyeYellowMat = m;
+        } else if (m.name === "Mat_PureWhiteEmissive") {
+          m.emissive = new THREE.Color(0xffffff);
+          m.emissiveIntensity = 1.05;
+          eyeHighlightMat = m;
+        } else if (m.name === "Mat_Glass") {
+          m.roughness = 0.04;
+          m.metalness = 0.12;
+          m.opacity = 0.22;
+        } else {
+          // Keep regular suit/fur emissive subtle so UnrealBloom doesn't wash out white muzzle
+          if (m.emissive) m.emissiveIntensity = 0.25;
+          bodyMaterials.push({ mat: m, baseColor: m.color.clone() });
+        }
       });
+
+      chicoLoaded = true;
+      document.getElementById("loader").classList.add("fade-out");
+      startStorySequence();
     });
 
     // =========================================================================
-    // 4. AR Launch + Smart QR Fallback on Desktop
+    // 9. STORY TIMELINE (ROTEIRO A) + INTERACTION STATE MACHINE
     // =========================================================================
-    const arLaunchBtn = document.getElementById("arLaunchBtn");
+    const state = {
+      storyTime: 0,
+      burstTime: -1,          // Time when crate bursts open
+      crateOpened: false,
+      pointerDown: false,
+      draggingOrb: false,
+      pointerNDC: new THREE.Vector2(0, 0),
+      fingerWorld: new THREE.Vector3(0.45, 0.25, 0.9),
+
+      // Firefly state
+      orbPos: new THREE.Vector3(0, 0.1, 0.2),
+      orbTarget: new THREE.Vector3(0.4, 0.2, 0.85),
+      orbAlive: false,
+      orbRespawnTimer: 0,
+
+      // Chico interactive reactions
+      happyPurrTimer: 0,      // Head pet reaction
+      laserTimer: 0,          // Raygun shoot reaction
+      laserTarget: new THREE.Vector3(),
+      flipTimer: 0,           // Belly tap 360° backflip
+      blinkTimer: 0,
+      nextAutoBlink: 1.8,
+
+      // Smooth damped tracking angles
+      headYaw: 0,
+      headPitch: 0,
+      pupilScale: 1.0,
+
+      // Device tilt / mouse parallax
+      tiltX: 0,
+      tiltY: 0,
+      gyroEnabled: false
+    };
+
+    function setWhisper(text, autoHideMs = 0) {
+      whisperPill.textContent = text;
+      whisperPill.classList.remove("hidden");
+      clearTimeout(setWhisper._t);
+      if (autoHideMs > 0) {
+        setWhisper._t = setTimeout(() => whisperPill.classList.add("hidden"), autoHideMs);
+      }
+    }
+
+    function startStorySequence() {
+      state.storyTime = 0;
+      state.burstTime = -1;
+      state.crateOpened = false;
+      state.orbAlive = false;
+      state.happyPurrTimer = 0;
+      state.laserTimer = 0;
+      state.flipTimer = 0;
+
+      // Reset crate panels
+      crateRoot.visible = true;
+      crateBackCore.visible = true;
+      for (const p of cratePanels) {
+        p.position.copy(p.userData.basePos);
+        p.rotation.set(0, 0, 0);
+      }
+
+      setWhisper("Fenda dimensional detectada...");
+    }
+
+    function triggerCrateBurst() {
+      if (state.crateOpened) return;
+      state.crateOpened = true;
+      state.burstTime = state.storyTime;
+      crateBackCore.visible = false;
+
+      // Restore full brightness on Chico's suit/fur
+      for (const item of bodyMaterials) {
+        item.mat.color.copy(item.baseColor);
+      }
+      if (eyeYellowMat) eyeYellowMat.emissiveIntensity = 0.72;
+
+      // Explosion of stars + launch Firefly Orb!
+      spawnBurst(new THREE.Vector3(0, 0.12, 0.35), 52, 2.3);
+      sfx.playCrateBurst();
+
+      state.orbAlive = true;
+      state.orbPos.set(0.05, 0.18, 0.45);
+      setWhisper("Arraste a luzinha • Toque na cabeça, peito ou arma do Chico!", 7500);
+    }
+
+    // =========================================================================
+    // 10. TOUCH, RAYCASTING & GYROSCOPE / SHAKE INTERACTIONS
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.88);
+    let downClient = { x: 0, y: 0, time: 0 };
+
+    function updateNDC(clientX, clientY) {
+      state.pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+      state.pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(state.pointerNDC, camera);
+      raycaster.ray.intersectPlane(dragPlane, state.fingerWorld);
+      // Clamp within nice reachable frame around SpaceChico
+      state.fingerWorld.x = THREE.MathUtils.clamp(state.fingerWorld.x, -1.25, 1.25);
+      state.fingerWorld.y = THREE.MathUtils.clamp(state.fingerWorld.y, -0.95, 1.65);
+    }
+
+    function requestMotionPermissionsIfNeeded() {
+      if (state.gyroEnabled) return;
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+        DeviceOrientationEvent.requestPermission().then((res) => {
+          if (res === "granted") state.gyroEnabled = true;
+        }).catch(() => {});
+      } else {
+        state.gyroEnabled = true;
+      }
+    }
+
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      sfx.unlock();
+      requestMotionPermissionsIfNeeded();
+
+      state.pointerDown = true;
+      downClient = { x: e.clientX, y: e.clientY, time: performance.now() };
+      updateNDC(e.clientX, e.clientY);
+
+      // If crate is currently suspended & rattling before opening, tapping opens it right away!
+      if (!state.crateOpened && state.storyTime > 1.45) {
+        triggerCrateBurst();
+        return;
+      }
+
+      if (state.crateOpened) {
+        state.draggingOrb = true;
+      }
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      // Subtle desktop mouse parallax
+      if (!state.gyroEnabled || e.pointerType === "mouse") {
+        state.tiltX = ((e.clientX / window.innerWidth) - 0.5) * 0.75;
+        state.tiltY = ((e.clientY / window.innerHeight) - 0.5) * -0.45;
+      }
+
+      if (!state.pointerDown) return;
+      updateNDC(e.clientX, e.clientY);
+
+      if (state.draggingOrb && state.orbAlive) {
+        sfx.playChime(740 + (state.fingerWorld.y + 1) * 220, 0.08);
+      }
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!state.pointerDown) return;
+      state.pointerDown = false;
+      state.draggingOrb = false;
+
+      const distMoved = Math.hypot(e.clientX - downClient.x, e.clientY - downClient.y);
+      const dt = performance.now() - downClient.time;
+
+      // Quick Tap -> Check if user tapped a specific part of SpaceChico!
+      if (distMoved < 16 && dt < 360 && state.crateOpened && chicoLoaded) {
+        updateNDC(e.clientX, e.clientY);
+        raycaster.setFromCamera(state.pointerNDC, camera);
+        const hits = raycaster.intersectObjects(chicoAnchor.children, true);
+
+        if (hits.length > 0) {
+          // Walk up ancestor chain to identify body zone
+          let obj = hits[0].object;
+          let zone = "belly";
+          while (obj) {
+            if (obj.name === "RaygunArm_Group") { zone = "gun"; break; }
+            if (obj.name === "Head_Group" || obj.name === "Helmet_Glass") { zone = "head"; break; }
+            obj = obj.parent;
+          }
+
+          if (zone === "head") {
+            // 1. Head / Helmet Pet -> Happy Purr + Closed Happy Eyes + Sparkle Hearts!
+            state.happyPurrTimer = 1.65;
+            sfx.playPurr();
+            spawnBurst(new THREE.Vector3(chicoAnchor.position.x, chicoAnchor.position.y + 0.55, 0.35), 22, 1.15, [0xff7eb6, 0x22f3ff, 0xfff07c]);
+            setWhisper("Ronronar espacial ativado! ✨", 2600);
+          } else if (zone === "gun") {
+            // 2. Raygun Tap -> Shoot Cyan Laser at Firefly Orb!
+            fireRaygunAtOrb();
+          } else {
+            // 3. Belly / Suit Tap -> Cute 360° Zero-Gravity Backflip!
+            if (state.flipTimer <= 0) {
+              state.flipTimer = 1.05;
+              sfx.playFlip();
+              spawnBurst(new THREE.Vector3(chicoAnchor.position.x, chicoAnchor.position.y, 0.25), 26, 1.4, [0x22f3ff, 0x9b6dff]);
+              setWhisper("Cambalhota Gravidade Zero! 🪐", 2500);
+            }
+          }
+        } else if (state.orbAlive) {
+          // Tapping near the Firefly Orb itself also triggers Chico to zap it!
+          const tapToOrb = state.fingerWorld.distanceTo(state.orbPos);
+          if (tapToOrb < 0.36) {
+            fireRaygunAtOrb();
+          }
+        }
+      }
+    });
+
+    function fireRaygunAtOrb() {
+      if (state.laserTimer > 0) return;
+      state.laserTimer = 0.38;
+      const target = state.orbAlive ? state.orbPos.clone() : new THREE.Vector3(0.3, 0.5, 0.8);
+      state.laserTarget.copy(target);
+      sfx.playPew();
+
+      if (state.orbAlive) {
+        spawnBurst(target, 48, 2.2, [0x22f3ff, 0xffffff, 0x9b6dff, 0xfff07c]);
+        state.orbAlive = false;
+        state.orbRespawnTimer = 1.25;
+        setWhisper("PEW! Na mosca espacial! ⚡", 2600);
+      }
+    }
+
+    // Mobile Gyroscope Parallax + Shake Star Shower
+    window.addEventListener("deviceorientation", (e) => {
+      if (e.gamma == null || e.beta == null) return;
+      const gx = THREE.MathUtils.clamp(e.gamma / 35, -1, 1);
+      const gy = THREE.MathUtils.clamp((e.beta - 45) / 35, -1, 1);
+      state.tiltX = gx * 0.68;
+      state.tiltY = -gy * 0.42;
+    });
+
+    let lastShakeTime = 0;
+    window.addEventListener("devicemotion", (e) => {
+      const acc = e.accelerationIncludingGravity;
+      if (!acc) return;
+      const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+      const now = performance.now();
+      if (mag > 23 && now - lastShakeTime > 1500 && state.crateOpened) {
+        lastShakeTime = now;
+        spawnBurst(new THREE.Vector3(0, PORTAL_Y - 0.25, 0.1), 55, 2.1, [0x22f3ff, 0xc29eff, 0xfff07c]);
+        sfx.playCrateBurst();
+        setWhisper("Chuva estelar do Portal! 🌠", 2600);
+      }
+    });
+
+    // =========================================================================
+    // 11. MAIN 60FPS ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const tmpVec = new THREE.Vector3();
+    const gunMuzzleWorld = new THREE.Vector3();
+
+    function applyEyeClosure(bLeft, bRight, dilation = 1.0) {
+      if (!joints.LeftEye_Group || !joints.RightEye_Group) return;
+      const baseL = joints.LeftEye_Group.userData.restPos;
+      const baseR = joints.RightEye_Group.userData.restPos;
+
+      joints.LeftEye_Group.position.set(baseL.x, baseL.y, baseL.z + 0.012 * bLeft);
+      joints.LeftEye_Outline.scale.set(
+        (1.0 + 0.06 * bLeft) * dilation,
+        (1.0 - 0.93 * bLeft) * dilation,
+        1.0 - 0.18 * bLeft
+      );
+      joints.LeftEye_Inner.scale.set(
+        dilation,
+        Math.max(0.004, (1.0 - 0.996 * Math.pow(bLeft, 0.7)) * dilation),
+        1.0 - 0.55 * bLeft
+      );
+      joints.LeftEye_Inner.position.set(0, 0, -0.012 * bLeft);
+
+      joints.RightEye_Group.position.set(baseR.x, baseR.y, baseR.z + 0.012 * bRight);
+      joints.RightEye_Outline.scale.set(
+        (1.0 + 0.06 * bRight) * dilation,
+        (1.0 - 0.93 * bRight) * dilation,
+        1.0 - 0.18 * bRight
+      );
+      joints.RightEye_Inner.scale.set(
+        dilation,
+        Math.max(0.004, (1.0 - 0.996 * Math.pow(bRight, 0.7)) * dilation),
+        1.0 - 0.55 * bRight
+      );
+      joints.RightEye_Inner.position.set(0, 0, -0.012 * bRight);
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      if (chicoLoaded) {
+        state.storyTime += dt;
+      }
+      const st = state.storyTime;
+
+      // 1. Portal & Tractor Beam Shaders
+      const portalOpen = THREE.MathUtils.smoothstep(st, 0.05, 0.95);
+      portalUniforms.uTime.value = elapsed;
+      portalUniforms.uOpen.value = portalOpen;
+      portalDisc.scale.setScalar(0.15 + 0.85 * portalOpen);
+      portalRim.scale.setScalar(0.15 + 0.85 * portalOpen);
+      portalRim.rotation.z = elapsed * 0.9;
+
+      const beamPower = THREE.MathUtils.smoothstep(st, 0.55, 1.35);
+      beamUniforms.uTime.value = elapsed;
+      beamUniforms.uPower.value = beamPower * (state.crateOpened ? 0.72 : 1.15);
+
+      for (const ring of beamRings) {
+        const prog = (elapsed * 0.38 + ring.userData.offset) % 1.0;
+        ring.position.set(0, PORTAL_Y - prog * BEAM_HEIGHT, -0.1);
+        const s = THREE.MathUtils.lerp(0.55, 1.15, prog) * portalOpen;
+        ring.scale.setScalar(s);
+        ring.material.opacity = Math.sin(prog * Math.PI) * 0.38 * beamPower;
+      }
+
+      // 2. Story Entrance: Crate Descent -> Rattle -> Glowing Eyes Peek -> Burst!
+      if (!state.crateOpened && chicoLoaded) {
+        // Descent from portal (0.65s -> 2.1s)
+        const descendT = THREE.MathUtils.clamp((st - 0.65) / 1.45, 0, 1);
+        const easeOut = 1 - Math.pow(1 - descendT, 3);
+        const crateY = THREE.MathUtils.lerp(PORTAL_Y - 0.1, 0.16, easeOut);
+        const crateScale = THREE.MathUtils.smoothstep(st, 0.65, 1.15);
+
+        // Two playful cat bumps/rattles inside the crate at 2.25s and 2.65s!
+        let shakeX = 0;
+        let shakeRot = 0;
+        const bump1 = Math.exp(-Math.pow((st - 2.28) / 0.08, 2));
+        const bump2 = Math.exp(-Math.pow((st - 2.68) / 0.08, 2));
+        if (Math.abs(st - 2.28) < dt * 0.6 || Math.abs(st - 2.68) < dt * 0.6) {
+          sfx.playThump();
+          spawnBurst(new THREE.Vector3(0, 0.16, 0.55), 8, 0.8, [0x22f3ff]);
+        }
+        shakeX = (bump1 - bump2) * 0.065 * Math.sin(st * 75);
+        shakeRot = (bump1 + bump2) * 0.09 * Math.sin(st * 65);
+
+        crateRoot.position.set(shakeX, crateY, 0);
+        crateRoot.rotation.set(0, Math.sin(st * 1.4) * 0.08, shakeRot);
+        crateRoot.scale.setScalar(crateScale);
+
+        // Chico travels inside the crate
+        chicoAnchor.position.set(shakeX, crateY - 0.06, 0.02);
+        chicoAnchor.scale.setScalar(crateScale * 0.88);
+
+        // Darken Chico's body inside the dark slit so ONLY his glowing yellow eyes shine out!
+        for (const item of bodyMaterials) {
+          item.mat.color.setRGB(0.02, 0.015, 0.04);
+        }
+        if (eyeYellowMat) eyeYellowMat.emissiveIntensity = 2.25; // HDR glowing cat eyes in the dark!
+
+        // Crack front doors open at t = 2.88s so BOTH glowing yellow eyes shine cleanly through the dark slit!
+        const peekOpen = THREE.MathUtils.smoothstep(st, 2.88, 3.18);
+        for (const p of cratePanels) {
+          if (p.userData.isFrontDoor !== 0) {
+            p.position.x = p.userData.basePos.x + p.userData.isFrontDoor * 0.225 * peekOpen;
+          }
+        }
+        if (st > 2.9 && st < 3.0) {
+          setWhisper("Toque na caixa... 👀");
+        }
+
+        // Curious blink + left/right eye peek inside the dark slit
+        const peekBlink = Math.exp(-Math.pow((st - 3.42) / 0.08, 2));
+        applyEyeClosure(peekBlink, peekBlink, 1.08);
+        if (joints.Head_Group) {
+          joints.Head_Group.rotation.set(0, Math.sin((st - 3.0) * 5.0) * 0.18 * peekOpen, 0);
+        }
+
+        // Auto-open at t = 4.05s if user hasn't tapped yet
+        if (st >= 4.05) {
+          triggerCrateBurst();
+        }
+      } else if (state.crateOpened && chicoLoaded) {
+        // 3. Post-Burst: Crate Panels Drift into 3D Background Layers (#5)
+        const bt = st - state.burstTime;
+        const burstEase = 1 - Math.exp(-bt * 1.8);
+        crateRoot.position.set(0, 0.16, 0);
+        crateRoot.rotation.set(0, 0, 0);
+        crateRoot.scale.setScalar(1);
+
+        for (const p of cratePanels) {
+          const ud = p.userData;
+          const hover = 0.09 * Math.sin(elapsed * 0.9 + ud.floatSeed);
+          p.position.x = ud.basePos.x + ud.burstDir.x * burstEase;
+          p.position.y = ud.basePos.y + ud.burstDir.y * burstEase + hover;
+          p.position.z = ud.basePos.z + ud.burstDir.z * burstEase;
+          p.rotation.x = ud.burstRot.x * burstEase + 0.12 * Math.sin(elapsed * 0.6 + ud.floatSeed);
+          p.rotation.y = ud.burstRot.y * burstEase + elapsed * 0.14 * (ud.isFrontDoor || 1);
+          p.rotation.z = ud.burstRot.z * burstEase;
+        }
+
+        // 4. Update Firefly Orb (#6)
+        if (!state.orbAlive) {
+          state.orbRespawnTimer -= dt;
+          fireflyGroup.visible = false;
+          fireflyLight.intensity = THREE.MathUtils.lerp(fireflyLight.intensity, 0, dt * 8);
+          if (state.orbRespawnTimer <= 0) {
+            state.orbAlive = true;
+            state.orbPos.set(0, PORTAL_Y - 0.25, 0.35);
+            sfx.playChime(920, 0.14);
+          }
+        } else {
+          fireflyGroup.visible = true;
+          if (state.draggingOrb) {
+            state.orbTarget.copy(state.fingerWorld);
+          } else {
+            // Playful organic figure-8 + swoop close to Chico's nose every ~7 seconds!
+            const swoop = 0.5 + 0.5 * Math.sin(elapsed * 0.85);
+            state.orbTarget.set(
+              Math.sin(elapsed * 1.35) * (0.78 - 0.38 * swoop),
+              0.22 + Math.sin(elapsed * 2.15) * 0.48 + 0.12 * Math.cos(elapsed * 0.7),
+              0.68 + 0.34 * swoop
+            );
+          }
+
+          state.orbPos.lerp(state.orbTarget, state.draggingOrb ? 0.24 : 0.065);
+          fireflyGroup.position.copy(state.orbPos);
+          const orbPulse = 0.9 + 0.22 * Math.sin(elapsed * 9.0);
+          fireflyCore.scale.setScalar(orbPulse);
+          fireflyHalo.scale.setScalar(orbPulse * 1.15);
+          fireflyLight.position.copy(state.orbPos);
+          fireflyLight.intensity = 3.6;
+
+          // Emit stardust trail particles behind the Firefly Orb
+          if (Math.random() < (state.draggingOrb ? 0.85 : 0.38)) {
+            spawnParticle(
+              state.orbPos,
+              new THREE.Vector3((Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.25),
+              Math.random() > 0.3 ? 0x22f3ff : 0xc29eff,
+              0.55
+            );
+          }
+        }
+
+        // 5. SpaceChico Zero-Gravity Hover + Cat Hunting Mode (#2) + Touch Reactions!
+        const emergeScale = THREE.MathUtils.lerp(0.88, 1.0, Math.min(1, bt * 2.2));
+        chicoAnchor.scale.setScalar(emergeScale);
+
+        const floatY = 0.08 + 0.08 * Math.sin(elapsed * 1.45);
+        const floatX = 0.04 * Math.sin(elapsed * 0.9);
+        chicoAnchor.position.set(floatX, floatY, 0);
+
+        // Compute target direction from Chico's head (`y ~ 0.32` in world) to Firefly Orb
+        const headWorld = tmpVec.set(floatX, floatY + 0.32, 0.15);
+        const dx = (state.orbAlive ? state.orbPos.x : 0) - headWorld.x;
+        const dy = (state.orbAlive ? state.orbPos.y : 0.3) - headWorld.y;
+        const dz = Math.max(0.25, (state.orbAlive ? state.orbPos.z : 1.0) - headWorld.z);
+        const distToOrb = state.orbAlive ? state.orbPos.distanceTo(headWorld) : 2.5;
+
+        // Hunting excitement factor (0..1) when orb is close or dragged by finger!
+        const huntMode = state.orbAlive
+          ? THREE.MathUtils.clamp(1.25 - distToOrb * 0.85 + (state.draggingOrb ? 0.35 : 0), 0, 1)
+          : 0;
+
+        const targetYaw = THREE.MathUtils.clamp(Math.atan2(dx, dz), -0.52, 0.52);
+        const targetPitch = THREE.MathUtils.clamp(-Math.atan2(dy, dz) * 0.75, -0.38, 0.35);
+
+        state.headYaw = THREE.MathUtils.lerp(state.headYaw, targetYaw, dt * 6.5);
+        state.headPitch = THREE.MathUtils.lerp(state.headPitch, targetPitch, dt * 6.5);
+        state.pupilScale = THREE.MathUtils.lerp(state.pupilScale, 1.0 + 0.14 * huntMode, dt * 7.0);
+
+        // Belly Tap 360° Zero-G Backflip
+        let flipAngle = 0;
+        if (state.flipTimer > 0) {
+          state.flipTimer = Math.max(0, state.flipTimer - dt);
+          const prog = 1.0 - state.flipTimer / 1.05;
+          flipAngle = -Math.PI * 2 * (prog < 0.5 ? 2 * prog * prog : 1 - Math.pow(-2 * prog + 2, 2) / 2);
+        }
+
+        // Float_Body subtle lean toward the Firefly Orb + Zero-G sway + Flip
+        if (joints.Float_Body) {
+          joints.Float_Body.position.set(0, 0.14, 0);
+          joints.Float_Body.rotation.set(
+            flipAngle + state.headPitch * 0.25 + 0.05 * Math.sin(elapsed * 1.2),
+            state.headYaw * 0.38 + 0.08 * Math.sin(elapsed * 0.8),
+            -state.headYaw * 0.16 + 0.06 * Math.cos(elapsed * 1.1)
+          );
+        }
+
+        // Head + Glass Helmet synchronized turn (keeps ears cleanly inside glass!)
+        let purrTilt = 0;
+        if (state.happyPurrTimer > 0) {
+          state.happyPurrTimer = Math.max(0, state.happyPurrTimer - dt);
+          purrTilt = Math.sin(elapsed * 14) * 0.08;
+        }
+
+        if (joints.Head_Group) {
+          joints.Head_Group.rotation.set(
+            state.headPitch * 0.58 - (state.happyPurrTimer > 0 ? 0.10 : 0),
+            state.headYaw * 0.78,
+            purrTilt - state.headYaw * 0.10
+          );
+        }
+        if (joints.Helmet_Glass) {
+          const hRest = joints.Helmet_Glass.userData.restPos;
+          const pAngle = state.headPitch * 0.52;
+          joints.Helmet_Glass.position.set(
+            hRest.x - Math.sin(purrTilt) * 0.18,
+            hRest.y,
+            hRest.z + Math.sin(pAngle) * 0.28
+          );
+          joints.Helmet_Glass.rotation.set(
+            pAngle,
+            state.headYaw * 0.65,
+            purrTilt * 0.6 - state.headYaw * 0.08
+          );
+        }
+
+        // Cat Ears: perk forward in Hunting Mode + flutter during Purr!
+        if (joints.LeftEar && joints.RightEar) {
+          const flutter = state.happyPurrTimer > 0 ? Math.sin(elapsed * 32) * 0.18 : 0;
+          const perk = huntMode * 0.18;
+          joints.LeftEar.rotation.set(perk, 0, 0.05 * Math.sin(elapsed * 2.3) + flutter);
+          joints.RightEar.rotation.set(perk, 0, -0.05 * Math.sin(elapsed * 2.3 + 0.5) - flutter);
+        }
+
+        // Tail: slow wave normally, faster excited wag in Hunting Mode!
+        if (joints.Tail_Group) {
+          const tailSpeed = 1.8 + huntMode * 4.5;
+          joints.Tail_Group.rotation.set(
+            0.12,
+            Math.sin(elapsed * tailSpeed) * (0.24 + 0.18 * huntMode),
+            Math.cos(elapsed * tailSpeed * 0.7) * 0.14
+          );
+        }
+
+        // Legs & Right Arm dangling weightlessly
+        if (joints.LeftLeg_Group && joints.RightLeg_Group) {
+          joints.LeftLeg_Group.rotation.set(0.14 + 0.14 * Math.sin(elapsed * 1.45 - 0.8), 0, -0.05);
+          joints.RightLeg_Group.rotation.set(0.10 - 0.14 * Math.sin(elapsed * 1.45 - 0.8), 0, 0.05);
+        }
+        if (joints.RightArm_Group) {
+          joints.RightArm_Group.rotation.set(
+            -0.12 * huntMode + 0.1 * Math.sin(elapsed * 1.5),
+            -0.08,
+            0.14 + 0.1 * huntMode
+          );
+        }
+
+        // Raygun Arm: subtle tracking OR aiming & firing Laser (#3)!
+        if (joints.RaygunArm_Group) {
+          if (state.laserTimer > 0) {
+            state.laserTimer = Math.max(0, state.laserTimer - dt);
+            const recoil = Math.sin((state.laserTimer / 0.38) * Math.PI) * 0.22;
+            joints.RaygunArm_Group.rotation.set(-0.65 + recoil + state.headPitch * 0.6, state.headYaw * 0.65, -0.1);
+
+            // Position 3D laser beam from RaygunTip to laserTarget
+            if (joints.RaygunTip_Solid && state.laserTimer > 0.14) {
+              joints.RaygunTip_Solid.getWorldPosition(gunMuzzleWorld);
+              laserMesh.visible = true;
+              laserMesh.position.copy(gunMuzzleWorld);
+              laserMesh.lookAt(state.laserTarget);
+              const beamLen = gunMuzzleWorld.distanceTo(state.laserTarget);
+              laserMesh.scale.set(1, 1, beamLen);
+              laserMat.opacity = (state.laserTimer - 0.14) / 0.24;
+            } else {
+              laserMesh.visible = false;
+            }
+          } else {
+            laserMesh.visible = false;
+            joints.RaygunArm_Group.rotation.set(
+              -0.18 - 0.22 * huntMode + 0.08 * Math.sin(elapsed * 1.4),
+              state.headYaw * 0.25,
+              -0.08
+            );
+          }
+        }
+
+        // Natural Blinks + Happy Purr Closed Eyes
+        state.nextAutoBlink -= dt;
+        if (state.nextAutoBlink <= 0) {
+          state.blinkTimer = 0.18;
+          state.nextAutoBlink = Math.random() < 0.28 ? 0.32 : 2.4 + Math.random() * 2.6; // Occasional cute double-blink!
+        }
+        let blinkVal = 0;
+        if (state.blinkTimer > 0) {
+          state.blinkTimer = Math.max(0, state.blinkTimer - dt);
+          blinkVal = Math.sin((state.blinkTimer / 0.18) * Math.PI);
+        }
+        if (state.happyPurrTimer > 0) {
+          blinkVal = Math.max(blinkVal, 0.93);
+        }
+        applyEyeClosure(blinkVal, blinkVal, state.pupilScale);
+
+        // Neon Chest & Raygun Pulse
+        const neonPulse = 0.5 + 0.5 * Math.sin(elapsed * (3.2 + huntMode * 3.0));
+        const flipBoost = state.flipTimer > 0 ? 1.5 : 0;
+        if (cyanGlowMat) {
+          cyanGlowMat.emissiveIntensity = 1.65 + 1.15 * neonPulse + flipBoost;
+        }
+        if (joints.ChestCore_Halo && joints.RaygunTip_Halo) {
+          const hs = 0.88 + 0.38 * neonPulse + 0.3 * flipBoost;
+          joints.ChestCore_Halo.scale.setScalar(hs);
+          joints.RaygunTip_Halo.scale.setScalar(hs * (state.laserTimer > 0 ? 1.6 : 1.0));
+        }
+      }
+
+      // 6. Update Particle Pool
+      let anyParticle = false;
+      for (let i = 0; i < MAX_PARTICLES; i++) {
+        const p = particlePool[i];
+        if (p.life > 0) {
+          p.life -= dt;
+          p.pos.addScaledVector(p.vel, dt);
+          p.vel.multiplyScalar(0.96); // Zero-G drag
+          const fade = Math.max(0, p.life / p.maxLife);
+          pPositions[i * 3] = p.pos.x;
+          pPositions[i * 3 + 1] = p.pos.y;
+          pPositions[i * 3 + 2] = p.pos.z;
+          pColors[i * 3] = p.col.r * fade;
+          pColors[i * 3 + 1] = p.col.g * fade;
+          pColors[i * 3 + 2] = p.col.b * fade;
+          anyParticle = true;
+        } else {
+          pPositions[i * 3 + 2] = -999;
+        }
+      }
+      if (anyParticle) {
+        pGeo.attributes.position.needsUpdate = true;
+        pGeo.attributes.color.needsUpdate = true;
+      }
+
+      // 7. Smooth 3D Parallax Camera (Gyroscope / Touch)
+      starField.rotation.y = elapsed * 0.015;
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, camBase.x + state.tiltX, dt * 4.0);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, camBase.y + state.tiltY, dt * 4.0);
+      camera.position.z = THREE.MathUtils.lerp(camera.position.z, camBase.z, dt * 4.0);
+      camera.lookAt(0, 0.32, 0);
+
+      composer.render();
+    }
+
+    animate();
+
+    window.addEventListener("resize", () => {
+      computeCameraBase();
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 12. HUD BUTTONS & QR CODE MODAL
+    // =========================================================================
+    document.getElementById("replayBtn").addEventListener("click", () => {
+      sfx.unlock();
+      startStorySequence();
+    });
+
+    document.getElementById("soundBtn").addEventListener("click", () => {
+      sfx.toggle();
+    });
+
     const qrModal = document.getElementById("qrModal");
-    const openQrBtn = document.getElementById("openQrBtn");
-    const closeQrBtn = document.getElementById("closeQrBtn");
     const qrContainer = document.getElementById("qrContainer");
     const qrUrlInput = document.getElementById("qrUrlInput");
     const copyUrlBtn = document.getElementById("copyUrlBtn");
-    const downloadQrBtn = document.getElementById("downloadQrBtn");
-    const wifiTip = document.getElementById("wifiTip");
 
-    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
-    arLaunchBtn.addEventListener("click", () => {
-      if (viewer.canActivateAR) {
-        viewer.activateAR();
-      } else if (isMobile) {
-        viewer.activateAR();
-      } else {
-        openQrModal();
-      }
-    });
-
-    function renderQrCode(url) {
+    function renderQr(url) {
       if (typeof qrcode === "undefined" || !url) return;
       const qr = qrcode(0, "M");
       qr.addData(url);
@@ -642,44 +1561,37 @@
       qrContainer.innerHTML = qr.createSvgTag({ scalable: true, margin: 1 });
     }
 
-    async function resolveShareableUrl() {
+    async function resolveBestUrl() {
       const loc = window.location.href;
       if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
         try {
-          const res = await fetch("./network.json", { cache: "no-store" });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.lanUrl) return data.lanUrl;
+          const r = await fetch("./network.json", { cache: "no-store" });
+          if (r.ok) {
+            const d = await r.json();
+            if (d.lanUrl) return d.lanUrl;
           }
         } catch (_) {}
-      } else {
-        wifiTip.textContent = "Pronto! Qualquer celular pode escanear este QR Code diretamente pela câmera.";
       }
       return loc;
     }
 
-    async function openQrModal() {
+    document.getElementById("qrBtn").addEventListener("click", async () => {
       if (!qrUrlInput.value) {
-        const bestUrl = await resolveShareableUrl();
-        qrUrlInput.value = bestUrl;
-        renderQrCode(bestUrl);
+        const u = await resolveBestUrl();
+        qrUrlInput.value = u;
+        renderQr(u);
       }
       qrModal.classList.add("open");
-      qrModal.setAttribute("aria-hidden", "false");
-    }
+    });
 
-    openQrBtn.addEventListener("click", openQrModal);
-    closeQrBtn.addEventListener("click", () => {
+    document.getElementById("closeQrBtn").addEventListener("click", () => {
       qrModal.classList.remove("open");
-      qrModal.setAttribute("aria-hidden", "true");
     });
     qrModal.addEventListener("click", (e) => {
-      if (e.target === qrModal) closeQrBtn.click();
+      if (e.target === qrModal) qrModal.classList.remove("open");
     });
 
-    qrUrlInput.addEventListener("input", () => {
-      renderQrCode(qrUrlInput.value.trim());
-    });
+    qrUrlInput.addEventListener("input", () => renderQr(qrUrlInput.value.trim()));
 
     copyUrlBtn.addEventListener("click", async () => {
       try {
@@ -689,7 +1601,7 @@
       } catch (_) {}
     });
 
-    downloadQrBtn.addEventListener("click", () => {
+    document.getElementById("downloadQrBtn").addEventListener("click", () => {
       const url = qrUrlInput.value.trim();
       if (!url || typeof qrcode === "undefined") return;
       const qr = qrcode(0, "H");
@@ -699,39 +1611,31 @@
       const cell = 14;
       const margin = 4 * cell;
       const size = count * cell + margin * 2;
-
       const c = document.createElement("canvas");
       c.width = size;
-      c.height = size + 64;
+      c.height = size + 60;
       const ctx = c.getContext("2d");
-
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, c.width, c.height);
-
-      ctx.fillStyle = "#0e0c22";
+      ctx.fillStyle = "#0c0a1f";
       for (let r = 0; r < count; r++) {
         for (let col = 0; col < count; col++) {
-          if (qr.isDark(r, col)) {
-            ctx.fillRect(margin + col * cell, margin + r * cell, cell, cell);
-          }
+          if (qr.isDark(r, col)) ctx.fillRect(margin + col * cell, margin + r * cell, cell, cell);
         }
       }
-
-      ctx.fillStyle = "#171433";
+      ctx.fillStyle = "#171336";
       ctx.font = "bold 22px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("SpaceChico 3D • Escaneie para AR", size / 2, size + 36);
-
-      const link = document.createElement("a");
-      link.download = "SpaceChico_QRCode.png";
-      link.href = c.toDataURL("image/png");
-      link.click();
+      ctx.fillText("SpaceChico • Portal 3D", size / 2, size + 36);
+      const a = document.createElement("a");
+      a.download = "SpaceChico_Portal_QRCode.png";
+      a.href = c.toDataURL("image/png");
+      a.click();
     });
 
-    // Pre-populate QR URL on startup
-    resolveShareableUrl().then((url) => {
-      qrUrlInput.value = url;
-      renderQrCode(url);
+    resolveBestUrl().then((u) => {
+      qrUrlInput.value = u;
+      renderQr(u);
     });
   </script>
 </body>
