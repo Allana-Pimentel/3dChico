@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>SpaceChico 3D • Realidade Aumentada</title>
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #070612;
+      --bg-nebula-1: rgba(114, 66, 219, 0.28);
+      --bg-nebula-2: rgba(34, 243, 255, 0.20);
+      --cyan: #22f3ff;
+      --cyan-soft: rgba(34, 243, 255, 0.22);
+      --purple: #9b6dff;
+      --glass: rgba(16, 14, 34, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --text-main: #f6f7ff;
+      --text-muted: #a6a8c9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-main);
+    }
+
+    /* Cosmic Background */
+    .cosmos {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 22% 24%, var(--bg-nebula-1), transparent 48%),
+        radial-gradient(circle at 80% 68%, var(--bg-nebula-2), transparent 52%),
+        radial-gradient(circle at 50% 50%, #120f2b 0%, #06050f 100%);
+      z-index: 0;
+    }
+
+    canvas#stars {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Top Header */
+    .top-bar {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top));
+      left: 16px;
+      right: 16px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .brand-badge {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .neon-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan), 0 0 22px var(--cyan);
+      animation: dotPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(0.9); opacity: 0.75; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--cyan);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .qr-trigger-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(34, 243, 255, 0.38);
+      background: rgba(16, 18, 42, 0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 18px rgba(34, 243, 255, 0.14);
+    }
+
+    .qr-trigger-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(34, 243, 255, 0.15);
+      transform: translateY(-1px);
+    }
+
+    /* 3D Model Viewer */
+    model-viewer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      --poster-color: transparent;
+      --progress-bar-color: #22f3ff;
+      --progress-bar-height: 3px;
+      filter: drop-shadow(0 0 28px rgba(34, 243, 255, 0.16));
+    }
+
+    model-viewer::part(default-ar-button) {
+      display: none;
+    }
+
+    /* Subtle cyan floor aura under SpaceChico */
+    .holo-ring {
+      position: fixed;
+      left: 50%;
+      bottom: 24%;
+      transform: translateX(-50%) rotateX(74deg);
+      width: min(280px, 68vw);
+      height: min(280px, 68vw);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(34, 243, 255, 0.24) 0%, rgba(155, 109, 255, 0.12) 45%, transparent 70%);
+      border: 1.5px solid rgba(34, 243, 255, 0.28);
+      box-shadow: 0 0 36px rgba(34, 243, 255, 0.22);
+      z-index: 1;
+      pointer-events: none;
+      animation: ringBreathe 4s ease-in-out infinite;
+    }
+
+    @keyframes ringBreathe {
+      0%, 100% { transform: translateX(-50%) rotateX(74deg) scale(0.92); opacity: 0.65; }
+      50% { transform: translateX(-50%) rotateX(74deg) scale(1.06); opacity: 1; }
+    }
+
+    /* Bottom Controls Dock */
+    .bottom-dock {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+      pointer-events: none;
+    }
+
+    .hint-pill {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      background: rgba(10, 9, 24, 0.62);
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(8px);
+    }
+
+    /* Animation Switcher */
+    .anim-tabs {
+      pointer-events: auto;
+      display: flex;
+      gap: 6px;
+      padding: 5px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .anim-tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .anim-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .anim-btn.active {
+      background: linear-gradient(135deg, rgba(34, 243, 255, 0.24), rgba(155, 109, 255, 0.34));
+      color: #ffffff;
+      border: 1px solid rgba(34, 243, 255, 0.48);
+      box-shadow: 0 0 16px rgba(34, 243, 255, 0.22);
+    }
+
+    /* Main AR Launch CTA */
+    .ar-cta-btn {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: min(360px, 100%);
+      padding: 15px 24px;
+      border-radius: 999px;
+      border: 1px solid rgba(34, 243, 255, 0.65);
+      background: linear-gradient(135deg, #1ad9eb 0%, #6e48e8 100%);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      box-shadow:
+        0 10px 30px rgba(34, 243, 255, 0.32),
+        0 0 0 1px rgba(255, 255, 255, 0.15) inset;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .ar-cta-btn:active {
+      transform: scale(0.97);
+    }
+
+    .ar-cta-btn svg {
+      width: 21px;
+      height: 21px;
+      flex-shrink: 0;
+    }
+
+    /* QR Code Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 4, 15, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .qr-card {
+      width: min(390px, 100%);
+      background: linear-gradient(180deg, #171433 0%, #0e0c22 100%);
+      border: 1px solid rgba(34, 243, 255, 0.35);
+      border-radius: 26px;
+      padding: 24px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(34, 243, 255, 0.14);
+      position: relative;
+    }
+
+    .close-modal {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .qr-card h2 {
+      font-size: 1.18rem;
+      margin-bottom: 6px;
+    }
+
+    .qr-card p {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 16px;
+    }
+
+    .qr-box {
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      box-shadow: 0 0 28px rgba(34, 243, 255, 0.28);
+    }
+
+    .qr-box img, .qr-box svg {
+      display: block;
+      width: 210px;
+      height: 210px;
+    }
+
+    .url-input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+      text-align: left;
+    }
+
+    .url-input-group label {
+      font-size: 0.72rem;
+      color: var(--cyan);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .url-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+      font-size: 0.8rem;
+      outline: none;
+    }
+
+    .url-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .qr-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .qr-action-btn {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(34, 243, 255, 0.4);
+      background: rgba(34, 243, 255, 0.14);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .qr-action-btn.primary {
+      background: linear-gradient(135deg, #1ad9eb, #6e48e8);
+      border: none;
+    }
+
+    .wifi-tip {
+      margin-top: 12px;
+      font-size: 0.74rem;
+      color: #9da0c4;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="cosmos"></div>
+  <canvas id="stars"></canvas>
+  <div class="holo-ring" id="holoRing"></div>
+
+  <!-- Header -->
+  <header class="top-bar">
+    <div class="brand-badge">
+      <span class="neon-dot" id="statusDot"></span>
+      <div>
+        <div class="brand-title">SpaceChico 3D</div>
+        <div class="brand-sub">WebAR • Gravidade Zero</div>
+      </div>
+    </div>
+
+    <button class="qr-trigger-btn" id="openQrBtn" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        <path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3"></path>
+      </svg>
+      QR Code
+    </button>
+  </header>
+
+  <!-- 3D & AR Viewer -->
+  <model-viewer
+    id="chicoViewer"
+    src="./SpaceChico_Animated.glb"
+    alt="SpaceChico astronauta 3D animado flutuando em gravidade zero"
+    autoplay
+    animation-name="Flutuacao_ZeroG"
+    camera-controls
+    touch-action="pan-y"
+    camera-orbit="0deg 80deg 105%"
+    min-camera-orbit="auto 25deg auto"
+    max-camera-orbit="auto 125deg auto"
+    field-of-view="32deg"
+    shadow-intensity="1.1"
+    shadow-softness="0.85"
+    exposure="1.08"
+    tone-mapping="neutral"
+    ar
+    ar-modes="scene-viewer quick-look webxr"
+    ar-scale="auto"
+    ar-placement="floor"
+  ></model-viewer>
+
+  <!-- Bottom Controls -->
+  <div class="bottom-dock">
+    <div class="hint-pill" id="hintText">Arraste para girar • Toque no Chico para pulso neon</div>
+
+    <div class="anim-tabs" role="tablist" aria-label="Modos de animação">
+      <button class="anim-btn active" data-anim="Flutuacao_ZeroG" data-speed="1" type="button">
+        🧑‍🚀 Gravidade Zero
+      </button>
+      <button class="anim-btn" data-anim="Orbita_360" data-speed="1" type="button">
+        🪐 Órbita 360°
+      </button>
+      <button class="anim-btn" data-anim="Pulso_Turbo_Neon" data-speed="1" type="button">
+        ⚡ Turbo Neon
+      </button>
+    </div>
+
+    <button class="ar-cta-btn" id="arLaunchBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path>
+        <path d="M12 12l8-4.5"></path>
+        <path d="M12 12v9"></path>
+        <path d="M12 12L4 7.5"></path>
+      </svg>
+      <span>Ver em Realidade Aumentada</span>
+    </button>
+  </div>
+
+  <!-- QR Code Modal -->
+  <div class="modal-backdrop" id="qrModal" aria-hidden="true">
+    <div class="qr-card">
+      <button class="close-modal" id="closeQrBtn" aria-label="Fechar">×</button>
+      <h2>Escaneie com o Celular</h2>
+      <p>Aponte a câmera do celular para abrir o SpaceChico animado em 3D e projetá-lo na mesa ou no chão.</p>
+
+      <div class="qr-box" id="qrContainer"></div>
+
+      <div class="url-input-group">
+        <label for="qrUrlInput">Link do QR Code</label>
+        <input class="url-input" id="qrUrlInput" type="url" spellcheck="false" />
+      </div>
+
+      <div class="qr-actions">
+        <button class="qr-action-btn" id="copyUrlBtn" type="button">Copiar Link</button>
+        <button class="qr-action-btn primary" id="downloadQrBtn" type="button">Baixar QR PNG</button>
+      </div>
+
+      <div class="wifi-tip" id="wifiTip">
+        Dica: em teste local, conecte o celular na mesma rede Wi-Fi deste computador.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Starfield Cosmic Canvas
+    // =========================================================================
+    const starCanvas = document.getElementById("stars");
+    const sctx = starCanvas.getContext("2d");
+    let stars = [];
+
+    function resizeStars() {
+      starCanvas.width = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
+      starCanvas.height = window.innerHeight * Math.min(window.devicePixelRatio || 1, 2);
+      const count = Math.min(130, Math.floor((window.innerWidth * window.innerHeight) / 7500));
+      stars = Array.from({ length: count }, () => ({
+        x: Math.random() * starCanvas.width,
+        y: Math.random() * starCanvas.height,
+        r: Math.random() * 1.9 + 0.4,
+        phase: Math.random() * Math.PI * 2,
+        speed: Math.random() * 0.025 + 0.008,
+        cyan: Math.random() > 0.72
+      }));
+    }
+    window.addEventListener("resize", resizeStars);
+    resizeStars();
+
+    // =========================================================================
+    // 2. Dynamic Emissive Neon Pulse + Tap Surge on <model-viewer>
+    // =========================================================================
+    const viewer = document.getElementById("chicoViewer");
+    const holoRing = document.getElementById("holoRing");
+    let cyanMat = null;
+    let eyeMat = null;
+    let currentClip = "Flutuacao_ZeroG";
+    let tapBoost = 0;
+
+    viewer.addEventListener("load", () => {
+      const mats = viewer.model?.materials || [];
+      cyanMat = mats.find(m => m.name === "Mat_CyanGlow") || null;
+      eyeMat = mats.find(m => m.name === "Mat_EyeYellow") || null;
+    });
+
+    // Interactive tap boost: tapping SpaceChico triggers an extra neon surge!
+    viewer.addEventListener("click", () => {
+      tapBoost = 1.0;
+    });
+
+    function animateFrame(now) {
+      // Render twinkling starfield
+      sctx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+      for (const st of stars) {
+        st.phase += st.speed;
+        const alpha = 0.28 + 0.62 * (0.5 + 0.5 * Math.sin(st.phase));
+        sctx.fillStyle = st.cyan
+          ? `rgba(34, 243, 255, ${alpha.toFixed(3)})`
+          : `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        sctx.beginPath();
+        sctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        sctx.fill();
+      }
+
+      // Modulate emissive neon glow in real time
+      const t = now * 0.001;
+      const freq = currentClip === "Pulso_Turbo_Neon" ? 1.0 : 0.5;
+      const wave = 0.5 - 0.5 * Math.cos(2 * Math.PI * freq * t);
+      tapBoost *= 0.93;
+
+      const glowPower = Math.min(1.8, 0.32 + 0.68 * wave + 0.85 * tapBoost);
+      if (cyanMat) {
+        cyanMat.setEmissiveFactor([
+          0.16 + 0.34 * glowPower,
+          0.62 + 0.38 * glowPower,
+          0.72 + 0.28 * glowPower
+        ]);
+      }
+      if (eyeMat) {
+        const eyeShimmer = 0.36 + 0.14 * Math.sin(t * 2.2) + 0.25 * tapBoost;
+        eyeMat.setEmissiveFactor([eyeShimmer, eyeShimmer * 1.08, 0.09]);
+      }
+
+      const dropRadius = Math.round(18 + 22 * wave + 26 * tapBoost);
+      const dropAlpha = (0.12 + 0.16 * wave + 0.24 * tapBoost).toFixed(2);
+      viewer.style.filter = `drop-shadow(0 0 ${dropRadius}px rgba(34, 243, 255, ${dropAlpha}))`;
+
+      requestAnimationFrame(animateFrame);
+    }
+    requestAnimationFrame(animateFrame);
+
+    // =========================================================================
+    // 3. Animation Switcher Pills
+    // =========================================================================
+    document.querySelectorAll(".anim-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".anim-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentClip = btn.dataset.anim;
+        viewer.animationName = currentClip;
+        viewer.play();
+        tapBoost = 0.75;
+      });
+    });
+
+    // =========================================================================
+    // 4. AR Launch + Smart QR Fallback on Desktop
+    // =========================================================================
+    const arLaunchBtn = document.getElementById("arLaunchBtn");
+    const qrModal = document.getElementById("qrModal");
+    const openQrBtn = document.getElementById("openQrBtn");
+    const closeQrBtn = document.getElementById("closeQrBtn");
+    const qrContainer = document.getElementById("qrContainer");
+    const qrUrlInput = document.getElementById("qrUrlInput");
+    const copyUrlBtn = document.getElementById("copyUrlBtn");
+    const downloadQrBtn = document.getElementById("downloadQrBtn");
+    const wifiTip = document.getElementById("wifiTip");
+
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    arLaunchBtn.addEventListener("click", () => {
+      if (viewer.canActivateAR) {
+        viewer.activateAR();
+      } else if (isMobile) {
+        viewer.activateAR();
+      } else {
+        openQrModal();
+      }
+    });
+
+    function renderQrCode(url) {
+      if (typeof qrcode === "undefined" || !url) return;
+      const qr = qrcode(0, "M");
+      qr.addData(url);
+      qr.make();
+      qrContainer.innerHTML = qr.createSvgTag({ scalable: true, margin: 1 });
+    }
+
+    async function resolveShareableUrl() {
+      const loc = window.location.href;
+      if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") {
+        try {
+          const res = await fetch("./network.json", { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.lanUrl) return data.lanUrl;
+          }
+        } catch (_) {}
+      } else {
+        wifiTip.textContent = "Pronto! Qualquer celular pode escanear este QR Code diretamente pela câmera.";
+      }
+      return loc;
+    }
+
+    async function openQrModal() {
+      if (!qrUrlInput.value) {
+        const bestUrl = await resolveShareableUrl();
+        qrUrlInput.value = bestUrl;
+        renderQrCode(bestUrl);
+      }
+      qrModal.classList.add("open");
+      qrModal.setAttribute("aria-hidden", "false");
+    }
+
+    openQrBtn.addEventListener("click", openQrModal);
+    closeQrBtn.addEventListener("click", () => {
+      qrModal.classList.remove("open");
+      qrModal.setAttribute("aria-hidden", "true");
+    });
+    qrModal.addEventListener("click", (e) => {
+      if (e.target === qrModal) closeQrBtn.click();
+    });
+
+    qrUrlInput.addEventListener("input", () => {
+      renderQrCode(qrUrlInput.value.trim());
+    });
+
+    copyUrlBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(qrUrlInput.value.trim());
+        copyUrlBtn.textContent = "Copiado! ✓";
+        setTimeout(() => (copyUrlBtn.textContent = "Copiar Link"), 1800);
+      } catch (_) {}
+    });
+
+    downloadQrBtn.addEventListener("click", () => {
+      const url = qrUrlInput.value.trim();
+      if (!url || typeof qrcode === "undefined") return;
+      const qr = qrcode(0, "H");
+      qr.addData(url);
+      qr.make();
+      const count = qr.getModuleCount();
+      const cell = 14;
+      const margin = 4 * cell;
+      const size = count * cell + margin * 2;
+
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size + 64;
+      const ctx = c.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      ctx.fillStyle = "#0e0c22";
+      for (let r = 0; r < count; r++) {
+        for (let col = 0; col < count; col++) {
+          if (qr.isDark(r, col)) {
+            ctx.fillRect(margin + col * cell, margin + r * cell, cell, cell);
+          }
+        }
+      }
+
+      ctx.fillStyle = "#171433";
+      ctx.font = "bold 22px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("SpaceChico 3D • Escaneie para AR", size / 2, size + 36);
+
+      const link = document.createElement("a");
+      link.download = "SpaceChico_QRCode.png";
+      link.href = c.toDataURL("image/png");
+      link.click();
+    });
+
+    // Pre-populate QR URL on startup
+    resolveShareableUrl().then((url) => {
+      qrUrlInput.value = url;
+      renderQrCode(url);
+    });
+  </script>
+</body>
+</html>
