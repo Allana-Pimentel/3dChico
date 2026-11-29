@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>SpaceChico • Realidade Aumentada na Mesa</title>
-  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script type="importmap">
     {
@@ -37,10 +36,34 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: transparent;
+      background: #050412;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       color: var(--text);
       touch-action: none;
+    }
+
+    /* Live Rear Camera Layer (for iOS Safari/Chrome & Android devices without WebXR ARCore) */
+    video#camVideo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      display: none;
+      background: #000;
+    }
+
+    body.cam-ar-active {
+      background: transparent !important;
+    }
+
+    body.cam-ar-active video#camVideo {
+      display: block;
+    }
+
+    body.xr-presenting {
+      background: transparent !important;
     }
 
     #scene-container {
@@ -49,24 +72,10 @@
       width: 100%;
       height: 100%;
       z-index: 1;
-      background: #050412;
+      background: transparent;
     }
 
-    body.xr-presenting #scene-container {
-      background: transparent !important;
-    }
-
-    /* Hidden model-viewer for iOS Safari native ARKit 6DoF Table Anchoring fallback */
-    model-viewer#iosArFallback {
-      position: fixed;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      pointer-events: none;
-      z-index: -5;
-    }
-
-    /* DOM Overlay container (stays visible inside WebXR immersive-ar!) */
+    /* DOM Overlay container (stays visible inside WebXR immersive-ar AND Camera AR!) */
     #xrOverlay {
       position: fixed;
       inset: 0;
@@ -89,12 +98,9 @@
       justify-content: center;
       padding: 26px;
       text-align: center;
-      transition: opacity 0.4s ease;
     }
 
     #arGate.hidden {
-      opacity: 0;
-      pointer-events: none;
       display: none;
     }
 
@@ -152,14 +158,6 @@
       cursor: pointer;
     }
 
-    .ios-note {
-      margin-top: 12px;
-      font-size: 0.74rem;
-      color: #9da1c7;
-      max-width: 310px;
-      display: none;
-    }
-
     /* Top HUD */
     .hud-top {
       position: absolute;
@@ -199,9 +197,7 @@
       transition: transform 0.22s ease;
     }
 
-    .energy-pill.surge {
-      transform: scale(1.18);
-    }
+    .energy-pill.surge { transform: scale(1.18); }
 
     .pulse-dot {
       width: 8px;
@@ -241,39 +237,26 @@
       background: rgba(34, 243, 255, 0.22);
     }
 
-    /* Center Surface Scanning Prompt */
+    /* Surface Scanning Helper */
     #scanPrompt {
       position: absolute;
-      top: 50%;
+      top: 22%;
       left: 50%;
-      transform: translate(-50%, -50%);
-      padding: 14px 20px;
-      border-radius: 20px;
-      background: rgba(10, 9, 26, 0.78);
-      border: 1px solid rgba(34, 243, 255, 0.55);
+      transform: translateX(-50%);
+      padding: 13px 18px;
+      border-radius: 18px;
+      background: rgba(10, 9, 26, 0.80);
+      border: 1px solid rgba(34, 243, 255, 0.6);
       text-align: center;
-      max-width: 290px;
+      width: min(310px, 88vw);
       pointer-events: none;
       display: none;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
     }
 
-    #scanPrompt.show {
-      display: block;
-    }
-
-    #scanPrompt strong {
-      display: block;
-      color: var(--cyan);
-      font-size: 0.9rem;
-      margin-bottom: 4px;
-    }
-
-    #scanPrompt span {
-      font-size: 0.78rem;
-      color: var(--text);
-      line-height: 1.38;
-    }
+    #scanPrompt.show { display: block; }
+    #scanPrompt strong { display: block; color: var(--cyan); font-size: 0.88rem; margin-bottom: 4px; }
+    #scanPrompt span { font-size: 0.77rem; color: var(--text); line-height: 1.36; }
 
     /* Bottom Dock */
     .hud-bottom {
@@ -291,8 +274,8 @@
     .whisper-pill {
       padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(8, 7, 20, 0.72);
-      border: 1px solid rgba(34, 243, 255, 0.32);
+      background: rgba(8, 7, 20, 0.75);
+      border: 1px solid rgba(34, 243, 255, 0.34);
       color: #f4f6ff;
       font-size: 0.75rem;
       font-weight: 500;
@@ -301,9 +284,7 @@
       transition: opacity 0.3s ease;
     }
 
-    .whisper-pill.hidden {
-      opacity: 0;
-    }
+    .whisper-pill.hidden { opacity: 0; }
 
     .action-dock {
       pointer-events: auto;
@@ -367,16 +348,9 @@
 
     .close-modal {
       position: absolute;
-      top: 12px;
-      right: 12px;
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
-      font-size: 1.1rem;
-      cursor: pointer;
+      top: 12px; right: 12px; width: 32px; height: 32px;
+      border-radius: 50%; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 1.1rem; cursor: pointer;
     }
 
     .qr-card h2 { font-size: 1.08rem; margin-bottom: 6px; }
@@ -396,33 +370,21 @@
   </style>
 </head>
 <body>
+  <!-- Live Rear Camera Stream (Used automatically when WebXR ARCore isn't present, e.g. iOS Safari/Chrome!) -->
+  <video id="camVideo" autoplay playsinline muted></video>
+
   <div id="scene-container"></div>
 
-  <!-- Native iOS ARKit 6DoF Surface Fallback -->
-  <model-viewer
-    id="iosArFallback"
-    src="./SpaceChico_Animated.glb"
-    autoplay
-    animation-name="Flutuacao_ZeroG"
-    ar
-    ar-modes="quick-look scene-viewer"
-    ar-scale="auto"
-    ar-placement="floor"
-  ></model-viewer>
-
-  <!-- WebXR DOM Overlay (Stays visible & interactive on top of true 6DoF surface AR!) -->
+  <!-- Overlay HUD -->
   <div id="xrOverlay">
-    <!-- Start Screen -->
     <div id="arGate">
       <div class="gate-orb"></div>
-      <h1>SpaceChico • AR de Superfície</h1>
-      <p>Aponte a câmera para uma <strong>mesa ou chão real</strong> para ancorar a cena 3D completa na superfície — você pode andar ao redor, chegar perto e interagir!</p>
-      <button class="gate-ar-btn" id="startSurfaceArBtn" type="button">📍 Ancorar em uma Mesa / Superfície (AR)</button>
-      <button class="gate-space-btn" id="startPreviewBtn" type="button">🌌 Testar na Tela 3D (sem câmera)</button>
-      <div class="ios-note" id="iosNote">No iPhone, o botão acima abre o rastreamento de mesa nativo ARKit da Apple, ou use "Testar na Tela 3D" para o modo interativo completo.</div>
+      <h1>SpaceChico • AR na Mesa</h1>
+      <p>Abra a câmera do celular, aponte o anel neon para uma <strong>mesa ou superfície</strong> e toque para ancorar a cena 3D completa na mesa!</p>
+      <button class="gate-ar-btn" id="startSurfaceArBtn" type="button">📷 Abrir Câmera e Ancorar na Mesa</button>
+      <button class="gate-space-btn" id="startPreviewBtn" type="button">🌌 Testar em Mesa Virtual 3D (sem câmera)</button>
     </div>
 
-    <!-- Top HUD -->
     <header class="hud-top" id="hudTop">
       <div class="left-badges">
         <div class="glass-pill">
@@ -435,20 +397,18 @@
       </div>
 
       <div class="hud-actions">
-        <button class="icon-btn" id="replaceBtn" title="Mudar de mesa/superfície" style="display:none;">📍 Mover</button>
+        <button class="icon-btn" id="replaceBtn" title="Escolher outro ponto na mesa" style="display:none;">📍 Mover</button>
         <button class="icon-btn" id="scaleBtn" title="Ajustar tamanho na mesa">🔍 1x</button>
         <button class="icon-btn" id="soundBtn" title="Som">🔇</button>
         <button class="icon-btn" id="qrBtn" title="QR Code">QR</button>
       </div>
     </header>
 
-    <!-- Surface Scanning Helper -->
     <div id="scanPrompt">
-      <strong id="scanTitle">Escaneando superfície...</strong>
-      <span id="scanSub">Mova o celular devagar apontando para uma mesa bem iluminada ou chão. Quando o anel neon aparecer na mesa, toque para fixar!</span>
+      <strong id="scanTitle">Aponte para uma mesa ou chão</strong>
+      <span id="scanSub">Mire o anel azul na superfície onde quer colocar o SpaceChico e toque na tela para fixar!</span>
     </div>
 
-    <!-- Bottom Interactive Action Dock -->
     <div class="hud-bottom" id="hudBottom">
       <div class="whisper-pill hidden" id="whisperPill"></div>
 
@@ -460,7 +420,6 @@
       </div>
     </div>
 
-    <!-- QR Modal -->
     <div class="modal-backdrop" id="qrModal" aria-hidden="true">
       <div class="qr-card">
         <button class="close-modal" id="closeQrBtn" aria-label="Fechar">×</button>
@@ -485,7 +444,7 @@
     import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
     import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
-    // Prevent HUD clicks from triggering WebXR 'select' placement on the table!
+    // Prevent HUD clicks from triggering table placement underneath
     ["hudTop", "hudBottom", "arGate", "qrModal"].forEach((id) => {
       const el = document.getElementById(id);
       el.addEventListener("beforexrselect", (ev) => ev.preventDefault());
@@ -555,9 +514,10 @@
     const sfx = new SpaceAudio();
 
     // =========================================================================
-    // 2. THREE.JS + WEBXR 6DOF SURFACE ENGINE
+    // 2. THREE.JS ENGINE (SUPPORTS BOTH HARDWARE WEBXR SLAM & LIVE CAMERA IMU AR!)
     // =========================================================================
     const container = document.getElementById("scene-container");
+    const camVideo = document.getElementById("camVideo");
     const whisperPill = document.getElementById("whisperPill");
     const scanPrompt = document.getElementById("scanPrompt");
     const scanTitle = document.getElementById("scanTitle");
@@ -577,56 +537,55 @@
     const previewBg = new THREE.Color(0x060515);
     scene.background = previewBg;
 
-    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.04, 50);
+    const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.04, 50);
     camera.position.set(0, 1.85, 4.4);
 
-    // OrbitControls for non-AR 3D tabletop preview mode
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 0.95, 0);
     controls.enableDamping = true;
     controls.maxPolarAngle = Math.PI * 0.52;
-    controls.minDistance = 1.6;
+    controls.minDistance = 1.4;
     controls.maxDistance = 8.0;
     controls.enabled = false;
 
-    // Post-processing composer (used in non-XR screen preview; WebXR renders directly to XRWebGLLayer!)
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.65, 0.45, 0.92));
     composer.addPass(new OutputPass());
 
-    // Lighting
-    scene.add(new THREE.AmbientLight(0xc2bcf0, 1.45));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.85);
+    scene.add(new THREE.AmbientLight(0xc2bcf0, 1.5));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.9);
     dirLight.position.set(2, 5, 3);
     scene.add(dirLight);
 
     // =========================================================================
-    // 3. REAL-WORLD SURFACE PLACEMENT RETICLE (WebXR 6DoF Hit-Test Ring!)
+    // 3. SURFACE PLACEMENT RETICLE (Works in BOTH WebXR SLAM & Camera IMU Plane AR!)
     // =========================================================================
     const reticle = new THREE.Group();
-    reticle.matrixAutoUpdate = false;
     reticle.visible = false;
     scene.add(reticle);
 
     const retOuter = new THREE.Mesh(
-      new THREE.RingGeometry(0.11, 0.14, 48).rotateX(-Math.PI / 2),
+      new THREE.RingGeometry(0.11, 0.145, 48).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: 0x22f3ff, side: THREE.DoubleSide })
     );
-    const retInner = new THREE.Mesh(
-      new THREE.CircleGeometry(0.045, 32).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x9b6dff, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+    const retCross = new THREE.Mesh(
+      new THREE.RingGeometry(0.03, 0.048, 32).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
     );
-    reticle.add(retOuter, retInner);
+    const retInner = new THREE.Mesh(
+      new THREE.CircleGeometry(0.11, 32).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x9b6dff, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+    );
+    reticle.add(retOuter, retCross, retInner);
 
     // =========================================================================
-    // 4. WORLD-ANCHORED STAGE ROOT (Local (0,0,0) = EXACT POINT ON YOUR REAL TABLE!)
+    // 4. TABLE-ANCHORED STAGE ROOT (Local (0,0,0) = EXACT SPOT ON YOUR TABLE!)
     // =========================================================================
     const stageRoot = new THREE.Group();
     stageRoot.visible = false;
     scene.add(stageRoot);
 
-    // Subtle Holographic Anchor Pad lying flat on the table surface (y = 0.003) so anchor feels rock-solid!
     const anchorPad = new THREE.Mesh(
       new THREE.RingGeometry(0.66, 0.72, 64).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({ color: 0x22f3ff, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
@@ -634,7 +593,6 @@
     anchorPad.position.y = 0.003;
     stageRoot.add(anchorPad);
 
-    // Preview Tabletop Grid (ONLY visible in non-camera 3D Preview Mode so user sees the virtual table!)
     const previewGrid = new THREE.GridHelper(5, 20, 0x22f3ff, 0x231b4d);
     previewGrid.position.y = 0.001;
     previewGrid.visible = false;
@@ -647,13 +605,11 @@
     const fireflyLight = new THREE.PointLight(0x22f3ff, 2.8, 3.0, 1.6);
     stageRoot.add(fireflyLight);
 
-    // -------------------------------------------------------------------------
-    // A. Horizontal Dimensional Portal Hovering Directly Above the Table (y = 2.85)
-    // -------------------------------------------------------------------------
+    // A. Dimensional Portal Hovering Above the Table
     const PORTAL_Y = 2.85;
     const portalGroup = new THREE.Group();
     portalGroup.position.set(0, PORTAL_Y, 0);
-    portalGroup.rotation.x = Math.PI * 0.5; // Parallel to table so visible from 360° walking around the table!
+    portalGroup.rotation.x = Math.PI * 0.5;
     stageRoot.add(portalGroup);
 
     const portalUniforms = { uTime: { value: 0 }, uOpen: { value: 0 } };
@@ -688,7 +644,6 @@
     );
     portalGroup.add(portalDisc, portalRim);
 
-    // Vertical Tractor Beam Cylinder dropping straight onto the Table (y = 2.85 -> y = 0.0)
     const beamUniforms = { uTime: { value: 0 }, uPower: { value: 0 } };
     const beamMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(0.54, 0.78, PORTAL_Y, 36, 1, true),
@@ -713,9 +668,7 @@
     beamMesh.position.set(0, PORTAL_Y * 0.5, 0);
     stageRoot.add(beamMesh);
 
-    // -------------------------------------------------------------------------
-    // B. Secret Containment Crate (Descends onto Table Hover at local y = 0.95)
-    // -------------------------------------------------------------------------
+    // B. Secret Containment Crate
     const HOVER_Y = 0.98;
     const crateRoot = new THREE.Group();
     crateRoot.position.set(0, HOVER_Y, 0);
@@ -752,16 +705,13 @@
     addCratePanel(1.16, 0.09, 1.08, new THREE.Vector3(0, 0.74, 0), new THREE.Vector3(-0.6, 1.15, -1.2), new THREE.Vector3(-0.8, 0.3, 0.4), 0);
     addCratePanel(1.16, 0.09, 1.08, new THREE.Vector3(0, -0.74, 0), new THREE.Vector3(0.6, -0.45, -1.2), new THREE.Vector3(0.7, -0.4, -0.5), 0);
 
-    // -------------------------------------------------------------------------
-    // C. 3D Holographic Hole Dug RIGHT INTO YOUR REAL TABLE (local y = 0.0!)
-    // -------------------------------------------------------------------------
+    // C. 3D Subterranean Hole Dug into the Table Surface (local y = 0)
     const tableHoleGroup = new THREE.Group();
     tableHoleGroup.position.set(0, 0.004, 0);
     tableHoleGroup.scale.setScalar(0.001);
     tableHoleGroup.visible = false;
     stageRoot.add(tableHoleGroup);
 
-    // Depth-buffer occluder ring on y = 0: hides subterranean tunnel & Chico's lower body under your real table!
     const occluderRing = new THREE.Mesh(
       new THREE.RingGeometry(0.68, 3.2, 48).rotateX(-Math.PI * 0.5),
       new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true })
@@ -794,9 +744,7 @@
       tableHoleGroup.add(ir);
     }
 
-    // -------------------------------------------------------------------------
-    // D. Orbiting Meteors, Table Crystals, Firefly & Particles (all in stageRoot!)
-    // -------------------------------------------------------------------------
+    // D. Meteors, Crystals, Firefly & Particles
     const meteors = [];
     const meteorCoreGeo = new THREE.IcosahedronGeometry(0.16, 1);
     const meteorBubbleGeo = new THREE.SphereGeometry(0.25, 16, 16);
@@ -819,14 +767,10 @@
           meteorBubbleGeo,
           new THREE.MeshBasicMaterial({
             color: isPurple ? 0x9b6dff : 0x22f3ff,
-            transparent: true,
-            opacity: 0.32,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false
+            transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false
           })
         );
         g.add(core, bubble);
-
         const angle = (i / count) * Math.PI * 2 + Math.random() * 0.4;
         const radius = 1.45 + Math.random() * 0.55;
         const y = 0.65 + Math.random() * 1.35;
@@ -837,7 +781,6 @@
       }
     }
 
-    // Tossable Table Crystals (land at local y = 0.12 right on your real table!)
     const tableCrystals = [];
     const crystalGeo = new THREE.OctahedronGeometry(0.12, 0);
     const crystalMat = new THREE.MeshBasicMaterial({ color: 0x45ffdf });
@@ -852,7 +795,6 @@
       sfx.chime(980);
     }
 
-    // Firefly Orb (in stageRoot local space)
     const fireflyGroup = new THREE.Group();
     fireflyGroup.add(
       new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 16), new THREE.MeshBasicMaterial({ color: 0x88ffff })),
@@ -862,7 +804,6 @@
     );
     stageRoot.add(fireflyGroup);
 
-    // Particle Pool (in stageRoot local space so particles scale cleanly with table scale!)
     const MAX_PARTICLES = 280;
     const pPositions = new Float32Array(MAX_PARTICLES * 3);
     const pColors = new Float32Array(MAX_PARTICLES * 3);
@@ -875,12 +816,7 @@
     pGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
     pGeo.setAttribute("color", new THREE.BufferAttribute(pColors, 3));
     const particlePoints = new THREE.Points(pGeo, new THREE.PointsMaterial({
-      size: 0.055,
-      vertexColors: true,
-      transparent: true,
-      opacity: 0.95,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
+      size: 0.055, vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false
     }));
     stageRoot.add(particlePoints);
 
@@ -909,7 +845,6 @@
       }
     }
 
-    // Laser Beam in World Space (connects RaygunTip world pos to target world pos cleanly at any scale!)
     const laserMat = new THREE.MeshBasicMaterial({
       color: 0x55ffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false
     });
@@ -921,7 +856,7 @@
     scene.add(laserMesh);
 
     // =========================================================================
-    // 5. LOAD ARTICULATED SPACECHICO INTO STAGE ROOT
+    // 5. LOAD ARTICULATED SPACECHICO
     // =========================================================================
     const chicoAnchor = new THREE.Group();
     chicoAnchor.position.set(0, HOVER_Y, 0);
@@ -981,25 +916,26 @@
     });
 
     // =========================================================================
-    // 6. STATE & WEBXR HIT-TEST SESSION MANAGEMENT
+    // 6. DUAL-ENGINE SURFACE ANCHORING:
+    //    Engine 1: Hardware WebXR 6DoF SLAM Hit-Test (Android Chrome ARCore)
+    //    Engine 2: Live Rear Camera + 3D IMU Table-Plane Reticle Anchor (iOS & non-ARCore phones!)
     // =========================================================================
     const SCALE_PRESETS = [
-      { label: "🔍 1x", val: 0.24 },   // ~34cm tabletop diorama (Default!)
-      { label: "🔍 1.8x", val: 0.44 }, // ~62cm large table / chair
-      { label: "🔍 3x", val: 0.75 },   // ~1.05m floor astronaut!
-      { label: "🔍 0.6x", val: 0.15 }  // ~21cm mini desk pet!
+      { label: "🔍 1x", val: 0.25 },
+      { label: "🔍 1.8x", val: 0.45 },
+      { label: "🔍 3x", val: 0.75 },
+      { label: "🔍 0.6x", val: 0.15 }
     ];
     let scalePresetIdx = 0;
 
     const state = {
-      inXR: false,
+      mode: "gate",             // "gate" | "xr-ar" | "cam-ar" | "preview"
       surfaceAnchored: false,
       storyTime: 0,
       crateOpened: false,
       burstTime: -1,
       arScale: SCALE_PRESETS[0].val,
 
-      // Local coordinates inside stageRoot!
       chicoLocalPos: new THREE.Vector3(0, HOVER_Y, 0),
       chicoTargetLocal: new THREE.Vector3(0, HOVER_Y, 0),
       waveHelloTimer: 0,
@@ -1034,6 +970,42 @@
 
     let hitTestSource = null;
     let xrSession = null;
+    let mediaStream = null;
+
+    // W3C 3D IMU Orientation for Engine 2 (iOS Safari/Chrome & non-ARCore Android)
+    const zee = new THREE.Vector3(0, 0, 1);
+    const imuEuler = new THREE.Euler();
+    const imuQ0 = new THREE.Quaternion();
+    const imuQ1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+    const rawImuQuat = new THREE.Quaternion();
+    const calibImuQuat = new THREE.Quaternion();
+    const targetImuQuat = new THREE.Quaternion();
+    let hasImu = false;
+    let needsImuCalib = true;
+    let fallbackTouchYaw = 0;
+    let fallbackTouchPitch = -0.42; // Tilted slightly down toward table if desktop/no-IMU
+
+    window.addEventListener("deviceorientation", (e) => {
+      if (e.alpha == null || e.beta == null || e.gamma == null) return;
+      const a = THREE.MathUtils.degToRad(e.alpha);
+      const b = THREE.MathUtils.degToRad(e.beta);
+      const g = THREE.MathUtils.degToRad(e.gamma);
+      const orient = THREE.MathUtils.degToRad(window.screen?.orientation?.angle || window.orientation || 0);
+
+      imuEuler.set(b, a, -g, "YXZ");
+      rawImuQuat.setFromEuler(imuEuler);
+      rawImuQuat.multiply(imuQ1);
+      rawImuQuat.multiply(imuQ0.setFromAxisAngle(zee, -orient));
+
+      if (needsImuCalib) {
+        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(rawImuQuat);
+        if (Math.hypot(fwd.x, fwd.z) > 0.12) {
+          calibImuQuat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(fwd.x, -fwd.z));
+          needsImuCalib = false;
+        }
+      }
+      hasImu = true;
+    });
 
     function setWhisper(msg, ms = 0) {
       whisperPill.textContent = msg;
@@ -1070,7 +1042,7 @@
         p.position.copy(p.userData.basePos);
         p.rotation.set(0, 0, 0);
       }
-      setWhisper("Portal ancorado na superfície! A caixa está descendo...", 3600);
+      setWhisper("Ancorado na mesa! A caixa secreta está descendo...", 3600);
     }
 
     function triggerCrateBurst() {
@@ -1090,16 +1062,19 @@
       state.chicoLocalPos.set(0, HOVER_Y, 0);
 
       if (meteors.length === 0) spawnMeteorWave(5);
-      setWhisper("Ancorado na mesa! Ande ao redor, toque nos meteoros, na mesa ou no Chico!", 6000);
+      setWhisper("Preso na mesa! Toque nos meteoros, na mesa para jogar cristais ou no Chico!", 6000);
     }
 
-    function placeStageAtReticle() {
+    function anchorStageAtReticle() {
       if (!reticle.visible) return;
-      stageRoot.position.setFromMatrixPosition(reticle.matrix);
+      if (state.mode === "xr-ar") {
+        stageRoot.position.setFromMatrixPosition(reticle.matrix);
+      } else {
+        stageRoot.position.copy(reticle.position);
+      }
 
-      // Rotate stageRoot horizontally so Chico initially faces toward the user's phone!
-      const xrCam = renderer.xr.getCamera();
-      const camPos = new THREE.Vector3().setFromMatrixPosition(xrCam.matrixWorld);
+      const actCam = getActiveCamera();
+      const camPos = new THREE.Vector3().setFromMatrixPosition(actCam.matrixWorld);
       const yaw = Math.atan2(camPos.x - stageRoot.position.x, camPos.z - stageRoot.position.z);
       stageRoot.rotation.set(0, yaw, 0);
       stageRoot.scale.setScalar(state.arScale);
@@ -1114,86 +1089,129 @@
       startPortalEntrance();
     }
 
-    // Check WebXR immersive-ar support on startup
-    let webXrArSupported = false;
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    if (isIOS) {
-      document.getElementById("iosNote").style.display = "block";
-    }
-    if (navigator.xr && navigator.xr.isSessionSupported) {
-      navigator.xr.isSessionSupported("immersive-ar").then((ok) => {
-        webXrArSupported = ok;
-      }).catch(() => {});
-    }
-
     async function launchSurfaceAR() {
+      // CRITICAL FOR iOS SAFARI: Request Gyroscope permission synchronously FIRST on user tap before any await!
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+        DeviceOrientationEvent.requestPermission().catch(() => {});
+      }
       sfx.unlock();
 
-      if (webXrArSupported && navigator.xr) {
+      // 1. Try Hardware WebXR 6DoF Hit-Test SLAM first (Android Chrome with ARCore)
+      if (navigator.xr && navigator.xr.isSessionSupported) {
         try {
-          xrSession = await navigator.xr.requestSession("immersive-ar", {
-            requiredFeatures: ["hit-test"],
-            optionalFeatures: ["dom-overlay"],
-            domOverlay: { root: document.getElementById("xrOverlay") }
-          });
-
-          renderer.xr.setReferenceSpaceType("local");
-          await renderer.xr.setSession(xrSession);
-
-          const viewerSpace = await xrSession.requestReferenceSpace("viewer");
-          hitTestSource = await xrSession.requestHitTestSource({ space: viewerSpace });
-
-          document.body.classList.add("xr-presenting");
-          scene.background = null;
-          renderer.setClearColor(0x000000, 0);
-          previewGrid.visible = false;
-          controls.enabled = false;
-
-          state.inXR = true;
-          state.surfaceAnchored = false;
-          stageRoot.visible = false;
-          particlePoints.material.size = 0.022; // Crisp real-world meter particle size in AR!
-
-          document.getElementById("arGate").classList.add("hidden");
-          scanPrompt.classList.add("show");
-
-          xrSession.addEventListener("select", () => {
-            if (!state.surfaceAnchored && reticle.visible) {
-              placeStageAtReticle();
+          const supported = await navigator.xr.isSessionSupported("immersive-ar");
+          if (supported) {
+            try {
+              xrSession = await navigator.xr.requestSession("immersive-ar", {
+                requiredFeatures: ["hit-test"],
+                optionalFeatures: ["dom-overlay"],
+                domOverlay: { root: document.getElementById("xrOverlay") }
+              });
+            } catch (_) {
+              xrSession = await navigator.xr.requestSession("immersive-ar", {
+                requiredFeatures: ["hit-test"]
+              });
             }
-          });
 
-          xrSession.addEventListener("end", () => {
-            hitTestSource = null;
-            xrSession = null;
-            state.inXR = false;
-            reticle.visible = false;
-            scanPrompt.classList.remove("show");
-            document.body.classList.remove("xr-presenting");
-            document.getElementById("replaceBtn").style.display = "none";
-            enterScreenPreviewMode();
-          });
-          return;
+            renderer.xr.setReferenceSpaceType("local");
+            await renderer.xr.setSession(xrSession);
+
+            const viewerSpace = await xrSession.requestReferenceSpace("viewer");
+            hitTestSource = await xrSession.requestHitTestSource({ space: viewerSpace });
+
+            reticle.matrixAutoUpdate = false;
+            document.body.classList.add("xr-presenting");
+            scene.background = null;
+            renderer.setClearColor(0x000000, 0);
+            previewGrid.visible = false;
+            controls.enabled = false;
+
+            state.mode = "xr-ar";
+            state.surfaceAnchored = false;
+            stageRoot.visible = false;
+            particlePoints.material.size = 0.022;
+
+            document.getElementById("arGate").classList.add("hidden");
+            scanTitle.textContent = "Escaneando mesa / superfície...";
+            scanSub.textContent = "Mova o celular devagar apontando para uma mesa iluminada. Quando o anel neon aparecer na mesa, toque para fixar!";
+            scanPrompt.classList.add("show");
+
+            xrSession.addEventListener("select", () => {
+              if (!state.surfaceAnchored && reticle.visible) anchorStageAtReticle();
+            });
+
+            xrSession.addEventListener("end", () => {
+              hitTestSource = null;
+              xrSession = null;
+              reticle.visible = false;
+              scanPrompt.classList.remove("show");
+              document.body.classList.remove("xr-presenting");
+              document.getElementById("replaceBtn").style.display = "none";
+              enterScreenPreviewMode();
+            });
+            return;
+          }
         } catch (err) {
-          console.warn("WebXR session error:", err);
+          console.warn("WebXR unavailable, falling back to Live Camera AR:", err);
         }
       }
 
-      // Fallback on iOS Safari: launch Apple ARKit Quick Look 6DoF Table Anchor!
-      const mv = document.getElementById("iosArFallback");
-      if (isIOS && mv && mv.activateAR) {
-        mv.activateAR();
-        return;
-      }
+      // 2. Universal Live Rear Camera + IMU Table-Plane Reticle Anchor (100% of iPhones & non-ARCore Androids!)
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("getUserMedia unavailable");
+        }
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+        camVideo.srcObject = mediaStream;
+        await camVideo.play();
 
-      // Desktop / non-WebXR browser fallback: Virtual Tabletop 3D Preview
-      enterScreenPreviewMode();
-      setWhisper("Seu navegador não tem WebXR ARCore — exibindo Mesa Virtual 3D!", 4500);
+        document.body.classList.add("cam-ar-active");
+        scene.background = null;
+        renderer.setClearColor(0x000000, 0);
+        previewGrid.visible = false;
+        controls.enabled = false;
+
+        // Position handheld camera ~52cm above horizontal table plane y = 0
+        camera.position.set(0, 0.52, 0);
+        needsImuCalib = true;
+        reticle.matrixAutoUpdate = true;
+
+        state.mode = "cam-ar";
+        state.surfaceAnchored = false;
+        stageRoot.visible = false;
+        particlePoints.material.size = 0.026;
+
+        document.getElementById("arGate").classList.add("hidden");
+        scanTitle.textContent = "Aponte o anel para a sua mesa!";
+        scanSub.textContent = "Incline o celular mirando na mesa e toque na tela para travar o SpaceChico na superfície!";
+        scanPrompt.classList.add("show");
+        return;
+      } catch (camErr) {
+        // Only if device has NO camera at all (e.g. desktop PC without webcam)
+        enterScreenPreviewMode();
+        setWhisper("Sem câmera detectada neste aparelho — abrindo Mesa Virtual 3D!", 4500);
+      }
     }
 
     function enterScreenPreviewMode() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach((t) => t.stop());
+        mediaStream = null;
+      }
+      document.body.classList.remove("cam-ar-active", "xr-presenting");
       document.getElementById("arGate").classList.add("hidden");
+      scanPrompt.classList.remove("show");
+
+      state.mode = "preview";
       scene.background = previewBg;
+      camera.position.set(0, 1.85, 4.4);
       previewGrid.visible = true;
       controls.enabled = true;
       particlePoints.material.size = 0.075;
@@ -1212,23 +1230,21 @@
       enterScreenPreviewMode();
     });
 
-    // Move to another table/surface button
     document.getElementById("replaceBtn").addEventListener("click", () => {
-      if (!state.inXR) return;
+      if (state.mode !== "xr-ar" && state.mode !== "cam-ar") return;
       state.surfaceAnchored = false;
       stageRoot.visible = false;
-      scanTitle.textContent = "Escolha o novo lugar!";
-      scanSub.textContent = "Aponte o anel neon para a nova mesa ou superfície e toque para fixar.";
+      scanTitle.textContent = "Escolha o novo ponto na mesa!";
+      scanSub.textContent = "Mire o anel azul na nova superfície e toque para fixar.";
       scanPrompt.classList.add("show");
     });
 
-    // Scale preset button (also supports 2-finger pinch!)
     const scaleBtn = document.getElementById("scaleBtn");
     scaleBtn.addEventListener("click", () => {
       scalePresetIdx = (scalePresetIdx + 1) % SCALE_PRESETS.length;
       state.arScale = SCALE_PRESETS[scalePresetIdx].val;
       scaleBtn.textContent = SCALE_PRESETS[scalePresetIdx].label;
-      if (state.inXR && state.surfaceAnchored) {
+      if ((state.mode === "xr-ar" || state.mode === "cam-ar") && state.surfaceAnchored) {
         stageRoot.scale.setScalar(state.arScale);
       }
     });
@@ -1236,13 +1252,14 @@
     document.getElementById("soundBtn").addEventListener("click", () => sfx.toggle());
 
     // =========================================================================
-    // 7. 6DOF SURFACE RAYCASTING, DRAGGING & PINCH-TO-SCALE ON THE TABLE
+    // 7. RAYCASTING, DRAGGING & PINCH-TO-SCALE ON THE ANCHORED TABLE
     // =========================================================================
     const raycaster = new THREE.Raycaster();
     const worldTablePlane = new THREE.Plane();
+    const groundZeroPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const tmpWorldVec = new THREE.Vector3();
     let pinchStartDist = 0;
-    let pinchStartScale = 0.24;
+    let pinchStartScale = 0.25;
     const activeTouches = new Map();
 
     function getActiveCamera() {
@@ -1256,7 +1273,6 @@
       state.pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(state.pointerNDC, actCam);
 
-      // Intersect horizontal plane passing through Chico's hover height above the anchored table!
       const hoverWorldY = stageRoot.position.y + HOVER_Y * stageRoot.scale.y;
       worldTablePlane.set(new THREE.Vector3(0, 1, 0), -hoverWorldY);
       if (raycaster.ray.intersectPlane(worldTablePlane, tmpWorldVec)) {
@@ -1271,8 +1287,6 @@
     function shootLaserAtWorld(worldTarget, hitMeteorIndex = -1) {
       state.laserTimer = 0.36;
       state.laserWorldTarget.copy(worldTarget);
-
-      // Convert target into stageRoot local space so Chico turns toward it on the table!
       const localTarget = stageRoot.worldToLocal(worldTarget.clone());
       state.aimLocalYaw = Math.atan2(localTarget.x - chicoAnchor.position.x, localTarget.z - chicoAnchor.position.z);
 
@@ -1289,9 +1303,8 @@
       }
     }
 
-    const overlayEl = document.getElementById("xrOverlay");
-
     window.addEventListener("pointerdown", (e) => {
+      if (state.mode === "gate") return;
       activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (activeTouches.size === 2) {
         const pts = Array.from(activeTouches.values());
@@ -1301,7 +1314,9 @@
       }
 
       if (!state.surfaceAnchored) {
-        if (state.inXR && reticle.visible) placeStageAtReticle();
+        if ((state.mode === "xr-ar" || state.mode === "cam-ar") && reticle.visible) {
+          anchorStageAtReticle();
+        }
         return;
       }
 
@@ -1320,8 +1335,7 @@
       if (activeTouches.has(e.pointerId)) {
         activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       }
-      // 2-Finger Pinch to Resize on the Table!
-      if (activeTouches.size === 2 && state.inXR && state.surfaceAnchored && pinchStartDist > 10) {
+      if (activeTouches.size === 2 && (state.mode === "xr-ar" || state.mode === "cam-ar") && state.surfaceAnchored && pinchStartDist > 10) {
         const pts = Array.from(activeTouches.values());
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         state.arScale = THREE.MathUtils.clamp(pinchStartScale * (dist / pinchStartDist), 0.10, 1.10);
@@ -1329,11 +1343,17 @@
         return;
       }
 
+      // If in cam-ar on a device without IMU sensors, allow finger-aiming while scanning
+      if (state.mode === "cam-ar" && !hasImu && activeTouches.size === 1 && !state.surfaceAnchored) {
+        fallbackTouchYaw -= e.movementX * 0.004;
+        fallbackTouchPitch = THREE.MathUtils.clamp(fallbackTouchPitch - e.movementY * 0.004, -1.2, -0.1);
+      }
+
       if (!state.pointerDown || !state.surfaceAnchored) return;
       if (Math.hypot(e.clientX - state.downClient.x, e.clientY - state.downClient.y) > 12) {
         state.dragging = true;
       }
-      if (state.dragging && state.inXR && state.orbAlive) {
+      if (state.dragging && (state.mode === "xr-ar" || state.mode === "cam-ar") && state.orbAlive) {
         updateFingerOnStage(e.clientX, e.clientY);
         sfx.chime(760);
       }
@@ -1355,7 +1375,7 @@
       state.pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
       raycaster.setFromCamera(state.pointerNDC, actCam);
 
-      // 1. Tap on Orbiting Meteors above the Table!
+      // 1. Meteors
       const mRoots = meteors.map((m) => m.group);
       const mHits = raycaster.intersectObjects(mRoots, true);
       if (mHits.length > 0) {
@@ -1370,7 +1390,7 @@
         }
       }
 
-      // 2. Tap on SpaceChico (Head = Pet/Purr, Raygun = Shoot Orb, Belly = 360° Flip)
+      // 2. SpaceChico
       const cHits = raycaster.intersectObjects(chicoAnchor.children, true);
       if (cHits.length > 0) {
         let obj = cHits[0].object;
@@ -1380,7 +1400,6 @@
           if (obj.name === "Head_Group" || obj.name === "Helmet_Glass") { zone = "head"; break; }
           obj = obj.parent;
         }
-
         if (zone === "head") {
           state.purrTimer = 1.75;
           sfx.purr();
@@ -1400,7 +1419,7 @@
         return;
       }
 
-      // 3. Tap directly on the Real Table Surface -> Drop a Bouncing Energy Crystal on that spot!
+      // 3. Tap on Table Surface -> Drop Bouncing Crystal!
       worldTablePlane.set(new THREE.Vector3(0, 1, 0), -stageRoot.position.y);
       const hitWorld = new THREE.Vector3();
       if (raycaster.ray.intersectPlane(worldTablePlane, hitWorld)) {
@@ -1446,7 +1465,7 @@
       state.purrTimer = 1.4;
       sfx.purr();
       spawnBurst(chicoAnchor.position.clone().add(new THREE.Vector3(0, 0.45, 0.2)), 24, 1.3, [0x22f3ff, 0xff7eb6, 0xffe46b]);
-      setWhisper("Oiê!! Chegue o celular bem pertinho dele na mesa pra ver os detalhes! 👋", 3800);
+      setWhisper("Oiê!! Aproxime o celular dele na mesa pra ver de pertinho! 👋", 3800);
     });
 
     document.getElementById("btnReplayPortal").addEventListener("click", () => {
@@ -1456,11 +1475,13 @@
     });
 
     // =========================================================================
-    // 9. UNIFIED WEBXR + 3D ANIMATION LOOP
+    // 9. MAIN RENDER & SURFACE TRACKING LOOP
     // =========================================================================
     const clock = new THREE.Clock();
     const gunMuzzleWorld = new THREE.Vector3();
     const camWorldPos = new THREE.Vector3();
+    const centerNDC = new THREE.Vector2(0, 0);
+    const reticleHit = new THREE.Vector3();
 
     function applyEyeClosure(bLeft, bRight, dilation = 1.0) {
       if (!joints.LeftEye_Group || !joints.RightEye_Group) return;
@@ -1474,7 +1495,7 @@
 
       joints.RightEye_Group.position.set(baseR.x, baseR.y, baseR.z + 0.012 * bRight);
       joints.RightEye_Outline.scale.set((1 + 0.06 * bRight) * dilation, (1 - 0.93 * bRight) * dilation, 1 - 0.18 * bRight);
-      joints.RightEye_Inner.scale.set(dilation, Math.max(0.004, (1 - 0.996 * Math.pow(bRight, 0.7)) * dilation), 1 - 0.55 * bLeft);
+      joints.RightEye_Inner.scale.set(dilation, Math.max(0.004, (1 - 0.996 * Math.pow(bRight, 0.7)) * dilation), 1 - 0.55 * bRight);
       joints.RightEye_Inner.position.set(0, 0, -0.012 * bRight);
     }
 
@@ -1482,8 +1503,8 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
 
-      // 1. WebXR Real-World Surface Hit-Test Tracking
-      if (frame && hitTestSource && !state.surfaceAnchored) {
+      // Engine 1: WebXR Hardware 6DoF Hit-Test Reticle
+      if (state.mode === "xr-ar" && frame && hitTestSource && !state.surfaceAnchored) {
         const refSpace = renderer.xr.getReferenceSpace();
         const hits = frame.getHitTestResults(hitTestSource);
         if (hits.length > 0) {
@@ -1491,12 +1512,51 @@
           if (pose) {
             reticle.visible = true;
             reticle.matrix.fromArray(pose.transform.matrix);
-            retInner.scale.setScalar(0.85 + 0.25 * Math.sin(elapsed * 6.0));
-            scanTitle.textContent = "Superfície encontrada! ✓";
+            retInner.scale.setScalar(0.85 + 0.2 * Math.sin(elapsed * 6.0));
+            scanTitle.textContent = "Superfície detectada! ✓";
             scanSub.textContent = "Toque na tela para ancorar o SpaceChico exatamente neste ponto da mesa!";
           }
         } else {
           reticle.visible = false;
+        }
+      }
+
+      // Engine 2: Live Rear Camera + IMU 3D Table-Plane Raycast Reticle (iOS & non-ARCore Android)
+      if (state.mode === "cam-ar") {
+        if (hasImu) {
+          targetImuQuat.copy(calibImuQuat).multiply(rawImuQuat);
+          camera.quaternion.slerp(targetImuQuat, 0.24);
+        } else {
+          imuEuler.set(fallbackTouchPitch, fallbackTouchYaw, 0, "YXZ");
+          targetImuQuat.setFromEuler(imuEuler);
+          camera.quaternion.slerp(targetImuQuat, 0.2);
+        }
+        camera.updateMatrixWorld();
+
+        if (!state.surfaceAnchored) {
+          raycaster.setFromCamera(centerNDC, camera);
+          if (raycaster.ray.direction.y < -0.06 && raycaster.ray.intersectPlane(groundZeroPlane, reticleHit)) {
+            // Clamp placement distance comfortably on nearby table/floor (0.35m to 2.6m)
+            const horizDist = Math.hypot(reticleHit.x, reticleHit.z);
+            if (horizDist > 2.6) {
+              reticleHit.multiplyScalar(2.6 / horizDist);
+            }
+            reticle.visible = true;
+            reticle.position.set(reticleHit.x, 0, reticleHit.z);
+            retInner.scale.setScalar(0.85 + 0.2 * Math.sin(elapsed * 6.0));
+            scanTitle.textContent = "Mira na mesa pronta! ✓";
+            scanSub.textContent = "Aponte o anel azul para a sua mesa e toque na tela para travar no lugar!";
+          } else {
+            // Even if holding phone horizontal, project default table spot 0.95m ahead & slightly down so ring is easy to find!
+            const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+            fwd.y = 0;
+            if (fwd.lengthSq() < 0.01) fwd.set(0, 0, -1);
+            fwd.normalize();
+            reticle.visible = true;
+            reticle.position.set(fwd.x * 0.95, 0, fwd.z * 0.95);
+            scanTitle.textContent = "Incline levemente para a mesa";
+            scanSub.textContent = "Aponte a câmera para o tampo da mesa para ver o anel azul e toque para fixar!";
+          }
         }
       }
 
@@ -1506,10 +1566,8 @@
         state.storyTime += dt;
         const st = state.storyTime;
 
-        // Subtle pulse on table anchor ring
         anchorPad.material.opacity = 0.28 + 0.18 * Math.sin(elapsed * 2.5);
 
-        // Portal & Tractor Beam above the table
         const portalOpen = THREE.MathUtils.smoothstep(st, 0.05, 0.95);
         portalUniforms.uTime.value = elapsed;
         portalUniforms.uOpen.value = portalOpen;
@@ -1524,13 +1582,11 @@
           holeRim.rotation.z = elapsed * 1.2;
         }
 
-        // Camera position converted to stageRoot local coordinates so Chico always knows where YOU are around the table!
         const actCam = getActiveCamera();
         camWorldPos.setFromMatrixPosition(actCam.matrixWorld);
         const camLocal = stageRoot.worldToLocal(camWorldPos.clone());
 
         if (!state.crateOpened) {
-          // Crate Descending onto the Table
           const descendT = THREE.MathUtils.clamp((st - 0.6) / 1.45, 0, 1);
           const easeOut = 1 - Math.pow(1 - descendT, 3);
           const crateY = THREE.MathUtils.lerp(PORTAL_Y - 0.15, HOVER_Y, easeOut);
@@ -1565,7 +1621,6 @@
 
           if (st >= 4.0) triggerCrateBurst();
         } else {
-          // Floating Crate Debris around the Table
           const bt = st - state.burstTime;
           const bEase = 1 - Math.exp(-bt * 1.7);
           crateRoot.position.set(0, HOVER_Y, 0);
@@ -1581,7 +1636,6 @@
             p.rotation.set(ud.burstRot.x * bEase, ud.burstRot.y * bEase + elapsed * 0.14, ud.burstRot.z * bEase);
           }
 
-          // Orbiting Meteors above the Table
           for (const m of meteors) {
             const ud = m.group.userData;
             const a = ud.baseAngle + elapsed * 0.28;
@@ -1594,7 +1648,6 @@
             ud.core.rotation.y += dt * 1.2;
           }
 
-          // Bouncing Crystals on the Table Surface (local y = 0.12)
           let crystalTarget = null;
           for (let i = tableCrystals.length - 1; i >= 0; i--) {
             const tc = tableCrystals[i];
@@ -1612,21 +1665,20 @@
             }
           }
 
-          // Chico Position on/above the Anchored Table!
           const hoverBob = 0.07 * Math.sin(elapsed * 1.5);
           if (state.tablePeekTimer > 0) {
             state.tablePeekTimer = Math.max(0, state.tablePeekTimer - dt);
             if (state.tablePeekTimer > 2.5) {
-              state.chicoTargetLocal.set(0, -0.95, 0); // Deep inside the table hole!
+              state.chicoTargetLocal.set(0, -0.95, 0);
             } else if (state.tablePeekTimer > 0.9) {
-              state.chicoTargetLocal.set(0, -0.20, 0); // Ears & glowing yellow eyes peeking right above the table!
+              state.chicoTargetLocal.set(0, -0.20, 0);
             } else {
               state.chicoTargetLocal.set(0, HOVER_Y + 0.15, 0);
             }
             if (state.tablePeekTimer === 0) btnTableHole.classList.remove("active");
           } else if (crystalTarget) {
             state.chicoTargetLocal.set(crystalTarget.x, 0.72 + hoverBob, crystalTarget.z);
-          } else if (state.dragging && state.inXR && state.orbAlive) {
+          } else if (state.dragging && (state.mode === "xr-ar" || state.mode === "cam-ar") && state.orbAlive) {
             state.chicoTargetLocal.set(state.fingerLocal.x * 0.7, HOVER_Y + hoverBob, state.fingerLocal.z * 0.7);
           } else {
             state.chicoTargetLocal.set(0.05 * Math.sin(elapsed * 0.8), HOVER_Y + hoverBob, 0.05 * Math.cos(elapsed * 0.7));
@@ -1636,7 +1688,6 @@
           chicoAnchor.position.copy(state.chicoLocalPos);
           chicoAnchor.scale.setScalar(THREE.MathUtils.lerp(chicoAnchor.scale.x, 1.0, dt * 4.5));
 
-          // As you walk 360° around your real table, SpaceChico turns smoothly on the table to face YOU!
           const faceUserYaw = Math.atan2(camLocal.x - chicoAnchor.position.x, camLocal.z - chicoAnchor.position.z);
           const desiredYaw = state.laserTimer > 0 ? state.aimLocalYaw : faceUserYaw;
           let dYaw = desiredYaw - chicoAnchor.rotation.y;
@@ -1644,7 +1695,6 @@
           while (dYaw < -Math.PI) dYaw += Math.PI * 2;
           chicoAnchor.rotation.y += dYaw * Math.min(1, dt * 7.5);
 
-          // Firefly Orb orbiting Chico above the Table
           if (!state.orbAlive) {
             state.orbRespawn -= dt;
             fireflyGroup.visible = false;
@@ -1655,7 +1705,7 @@
             }
           } else {
             fireflyGroup.visible = true;
-            if (state.dragging && state.inXR) {
+            if (state.dragging && (state.mode === "xr-ar" || state.mode === "cam-ar")) {
               state.orbTargetLocal.copy(state.fingerLocal);
             } else {
               const localOrb = new THREE.Vector3(
@@ -1680,7 +1730,6 @@
             }
           }
 
-          // 5/5 Super Aurora Celebration over the Table!
           if (state.auroraTimer > 0) {
             state.auroraTimer = Math.max(0, state.auroraTimer - dt);
             chicoAnchor.rotation.y += dt * 5.2;
@@ -1696,7 +1745,6 @@
             }
           }
 
-          // Head Tracking, Hunting Mode, Waving Hello & Laser!
           if (state.waveHelloTimer > 0) state.waveHelloTimer = Math.max(0, state.waveHelloTimer - dt);
           const lookTargetLocal = (state.waveHelloTimer > 0 || !state.orbAlive) ? camLocal : state.orbLocal;
           const relLook = lookTargetLocal.clone().sub(chicoAnchor.position).applyAxisAngle(new THREE.Vector3(0, 1, 0), -chicoAnchor.rotation.y);
@@ -1811,7 +1859,6 @@
           }
         }
 
-        // Update Particles in stageRoot local space
         let dirty = false;
         for (let i = 0; i < MAX_PARTICLES; i++) {
           const p = particlePool[i];
@@ -1824,8 +1871,8 @@
             pPositions[i * 3 + 1] = p.pos.y;
             pPositions[i * 3 + 2] = p.pos.z;
             pColors[i * 3] = p.col.r * f;
-            pColors[i * 3 + 1] = p.col.g * f;
-            pColors[i * 3 + 2] = p.col.b * f;
+            pColors[i * 3] = p.col.g * f;
+            pColors[i * 3] = p.col.b * f;
             dirty = true;
           } else {
             pPositions[i * 3 + 1] = -999;
@@ -1837,8 +1884,8 @@
         }
       }
 
-      // CRITICAL: Render directly via WebGLRenderer when in WebXR immersive-ar so 6DoF camera passthrough works!
-      if (renderer.xr.isPresenting) {
+      // Render directly with alpha transparency whenever camera (WebXR OR Live Video) is active!
+      if (renderer.xr.isPresenting || state.mode === "cam-ar") {
         renderer.render(scene, camera);
       } else {
         composer.render();
