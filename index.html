@@ -502,6 +502,19 @@
       purr() { [523, 659, 784].forEach((f, i) => setTimeout(() => this.note(f, f * 1.06, 0.13, "sine", 0.05), i * 65)); }
       partyFanfare() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.note(f, f * 1.05, 0.16, "triangle", 0.055), i * 70)); }
       pew() { this.note(1080, 290, 0.16, "triangle", 0.055); }
+      crystal() {
+        if (!this.enabled || !this.ctx) return;
+        [880, 1175, 1397, 1760, 2093].forEach((f, i) => {
+          setTimeout(() => this.note(f, f * 1.02, 0.18, "sine", 0.048), i * 42);
+        });
+      }
+      squish() { this.note(380, 75, 0.22, "triangle", 0.075); }
+      bloom() {
+        if (!this.enabled || !this.ctx) return;
+        [659, 880, 1046, 1318].forEach((f, i) => {
+          setTimeout(() => this.note(f, f * 1.04, 0.15, "sine", 0.042), i * 50);
+        });
+      }
       shutter() { this.note(1200, 400, 0.06, "square", 0.04); }
     }
     const sfx = new GameAudio();
@@ -667,7 +680,7 @@
     const hullPts = [];
     const N_HULL = 26;
     for (let i = 0; i <= N_HULL; i++) {
-      const u = i / N_HULL; // 0 = rear turbine (-1.05), 1 = front nose (+1.18)
+      const u = i / N_HULL; // 0 = rear turbine (-1.02), 1 = front nose (+1.18)
       const z = THREE.MathUtils.lerp(-1.02, 1.18, u);
       // Teardrop curve: blunt rounded nose at u=1, plump around cockpit u=0.45, tapering to rear at u=0
       const r = 0.52 * Math.sin(Math.pow(u, 0.72) * Math.PI * 0.92 + 0.22);
@@ -684,7 +697,24 @@
     addInkOutline(fuselage, 1.026);
     shipBody.add(fuselage);
 
-    // Vibrant Purple Nose Cone (front cap segment!)
+    // Panel Seam Division Rings (Dark groove insets between fuselage segments)
+    const seamNoseRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.53, 0.016, 8, 36).rotateX(Math.PI / 2),
+      matShipDarkPurple
+    );
+    seamNoseRing.position.set(0, 0.44, 0.72);
+    seamNoseRing.scale.set(1.06, 0.86, 1.0);
+    shipBody.add(seamNoseRing);
+
+    const seamMidRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.54, 0.014, 8, 36).rotateX(Math.PI / 2),
+      matShipDarkPurple
+    );
+    seamMidRing.position.set(0, 0.44, -0.28);
+    seamMidRing.scale.set(1.06, 0.86, 1.0);
+    shipBody.add(seamMidRing);
+
+    // Vibrant Purple Nose Cone (front cap segment with custom battle scars & rivets!)
     const nosePts = hullPts.slice(20);
     const noseGeo = new THREE.LatheGeometry(nosePts, 36);
     noseGeo.rotateX(Math.PI / 2);
@@ -694,6 +724,55 @@
     noseCone.castShadow = true;
     addInkOutline(noseCone, 1.03);
     shipBody.add(noseCone);
+
+    // Stitched Battle Scar (Cross 'X' + suture tick marks on nose cone, 1:1 with reference screenshot!)
+    const scarGroup = new THREE.Group();
+    scarGroup.position.set(0.24, 0.38, 0.96);
+    scarGroup.rotation.set(-0.35, 0.48, -0.22);
+    const scarMat = matShipInk;
+    const scarSlash1 = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.11, 0.006), scarMat);
+    scarSlash1.rotation.z = 0.75;
+    const scarSlash2 = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.11, 0.006), scarMat);
+    scarSlash2.rotation.z = -0.75;
+    scarGroup.add(scarSlash1, scarSlash2);
+    // Suture tick marks
+    [-0.035, 0.0, 0.035].forEach((offset) => {
+      const stitch = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.045, 0.006), scarMat);
+      stitch.position.set(offset * 0.7, offset, 0.002);
+      stitch.rotation.z = 0.15;
+      scarGroup.add(stitch);
+    });
+    shipBody.add(scarGroup);
+
+    // Top Notch Scar on Nose
+    const scarNotch = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.055, 0.01), scarMat);
+    scarNotch.position.set(0.06, 0.61, 0.92);
+    scarNotch.rotation.set(0.65, 0.18, 0.35);
+    shipBody.add(scarNotch);
+
+    // Nose Seam Rivets (metallic studs encircling the purple-white division)
+    for (let r = 0; r < 9; r++) {
+      const ang = (r / 9) * Math.PI * 1.5 - Math.PI * 0.25;
+      const rx = Math.cos(ang) * 0.54 * 1.06;
+      const ry = 0.44 + Math.sin(ang) * 0.54 * 0.86;
+      if (ry > 0.16) {
+        const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), matShipMetal);
+        rivet.position.set(rx, ry, 0.72);
+        shipBody.add(rivet);
+      }
+    }
+
+    // Battle Scratches on Upper White Fuselage Flank (// dual slashes above cheek vent)
+    for (const [sx, sy, sz, rotZ] of [
+      [-0.34, 0.58, 0.32, 0.45],
+      [-0.36, 0.55, 0.26, 0.48],
+      [0.34, 0.59, 0.22, -0.42]
+    ]) {
+      const scuff = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.08, 0.006), scarMat);
+      scuff.position.set(sx, sy, sz);
+      scuff.rotation.set(-0.2, 0.3, rotZ);
+      shipBody.add(scuff);
+    }
 
     // Purple Belly Skids / Underbody Bumper
     const bellySkid = new THREE.Mesh(
@@ -705,14 +784,14 @@
     bellySkid.castShadow = true;
     shipBody.add(bellySkid);
 
-    // 4B. Swept Delta Wings (Left & Right) with Purple Border + Inlaid Cyan Tech Panels!
+    // 4B. Swept Delta Wings (Left & Right) with Purple Border, White Plate, Seam Cuts & Stepped Cyan LEDs!
     function buildWing(side) {
       const wingGrp = new THREE.Group();
       const shape = new THREE.Shape();
-      shape.moveTo(0, 0.36);
-      shape.lineTo(side * 0.72, -0.02);
-      shape.quadraticCurveTo(side * 0.78, -0.20, side * 0.64, -0.26);
-      shape.lineTo(0, -0.34);
+      shape.moveTo(0, 0.38);
+      shape.lineTo(side * 0.74, -0.02);
+      shape.quadraticCurveTo(side * 0.80, -0.20, side * 0.65, -0.27);
+      shape.lineTo(0, -0.35);
       shape.closePath();
 
       const wingGeo = new THREE.ExtrudeGeometry(shape, {
@@ -738,15 +817,43 @@
       wingTop.castShadow = true;
       wingGrp.add(wingTop);
 
-      // Inlaid cyan glowing wing tech panel (exact match to screenshot!)
-      const stripBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.026, 0.11), matShipDarkPurple);
-      stripBox.position.set(side * 0.42, 0.035, -0.08);
-      stripBox.rotation.y = side * -0.42;
-      const stripGlow = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.028, 0.055), matShipCyan);
-      stripGlow.position.copy(stripBox.position);
-      stripGlow.position.y += 0.004;
-      stripGlow.rotation.copy(stripBox.rotation);
-      wingGrp.add(stripBox, stripGlow);
+      // Wing Panel Seam Line across white plate
+      const wingSeam = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.026, 0.012), matShipDarkPurple);
+      wingSeam.position.set(side * 0.32, 0.032, 0.05);
+      wingSeam.rotation.y = side * -0.42;
+      wingGrp.add(wingSeam);
+
+      // Recessed Tech Bay with Inlaid Stepped Cyan LEDs (exact match to reference screenshot!)
+      const bayFrame = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.026, 0.12), matShipDarkPurple);
+      bayFrame.position.set(side * 0.42, 0.035, -0.08);
+      bayFrame.rotation.y = side * -0.42;
+      wingGrp.add(bayFrame);
+
+      // 3 Stepped Energy Bar Segments
+      const ledHeights = [0.032, 0.058, 0.086];
+      for (let s = 0; s < 3; s++) {
+        const ledW = 0.055;
+        const ledL = ledHeights[s];
+        const led = new THREE.Mesh(new THREE.BoxGeometry(ledW, 0.032, ledL), matShipCyan);
+        led.position.set(
+          side * (0.34 + s * 0.075),
+          0.040,
+          -0.08 - (0.086 - ledL) * 0.35
+        );
+        led.rotation.y = side * -0.42;
+        wingGrp.add(led);
+      }
+
+      // Wingtip Navigation Light (Red on Port/Left, Cyan on Starboard/Right)
+      const navLightMat = new THREE.MeshStandardMaterial({
+        color: side < 0 ? 0xff2455 : 0x24ffaa,
+        emissive: new THREE.Color(side < 0 ? 0xff1040 : 0x18e890),
+        emissiveIntensity: 0.95
+      });
+      const navLight = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.05, 6, 8).rotateZ(Math.PI / 2), navLightMat);
+      navLight.position.set(side * 0.74, 0.026, -0.16);
+      navLight.rotation.y = side * -0.35;
+      wingGrp.add(navLight);
 
       wingGrp.position.set(side * 0.36, 0.34, -0.14);
       wingGrp.rotation.z = side * -0.10;
@@ -755,7 +862,7 @@
     buildWing(-1);
     buildWing(1);
 
-    // 4C. Side Fuselage Vents & Glowing Cyan Indicator Strips
+    // 4C. Side Fuselage Vents with Louvres & Glowing Cyan Indicator Strips
     const shipCyanPanels = [];
     for (const side of [-1, 1]) {
       // Front cheek air intake grille
@@ -766,6 +873,14 @@
       ventFrame.position.set(side * 0.425, 0.35, 0.48);
       ventFrame.rotation.y = side * 0.46;
       shipBody.add(ventFrame, vent);
+
+      // Louvres / Grille Slats inside intake
+      for (let sl = -1; sl <= 1; sl++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.012, 0.20), matShipLav);
+        slat.position.set(side * 0.445, 0.35 + sl * 0.038, 0.48);
+        slat.rotation.y = side * 0.46;
+        shipBody.add(slat);
+      }
 
       // Glowing cyan indicator bars along both fuselage flanks
       const barPositions = [
@@ -784,7 +899,7 @@
       }
     }
 
-    // 4D. Recessed Cockpit + Purple Collar + Grey Seat + Console + Animated Red Joysticks!
+    // 4D. Recessed Cockpit + Riveted Purple Collar + Ribbed Bucket Seat + Radar Screen + Controls!
     const cockpitCollar = new THREE.Mesh(
       new THREE.TorusGeometry(0.36, 0.055, 14, 42).rotateX(Math.PI / 2),
       matShipPurple
@@ -795,6 +910,16 @@
     addInkOutline(cockpitCollar, 1.04);
     shipBody.add(cockpitCollar);
 
+    // 14 Shiny Rivet Studs around the Cockpit Collar
+    for (let rv = 0; rv < 14; rv++) {
+      const theta = (rv / 14) * Math.PI * 2;
+      const crx = Math.cos(theta) * 0.36 * 0.95;
+      const crz = Math.sin(theta) * 0.36 * 1.32;
+      const stud = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), matShipMetal);
+      stud.position.set(crx, 0.73 + Math.sin(theta) * 0.03, 0.12 + crz);
+      shipBody.add(stud);
+    }
+
     const cockpitWell = new THREE.Mesh(
       new THREE.CylinderGeometry(0.33, 0.29, 0.26, 28),
       matVentDark
@@ -803,37 +928,94 @@
     cockpitWell.scale.set(0.92, 1.0, 1.25);
     shipBody.add(cockpitWell);
 
-    // Pilot Seat + Backrest + Headrest
+    // Ergonomic Pilot Bucket Seat with Horizontal Rib Rolls & Side Bolsters
     const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.08, 0.26), matShipSeat);
     seatBase.position.set(0, 0.56, 0.04);
+    // Side Bolsters
+    for (const bSide of [-1, 1]) {
+      const bolster = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.24), matShipLav);
+      bolster.position.set(bSide * 0.14, 0.58, 0.04);
+      shipBody.add(bolster);
+    }
+
     const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.08), matShipSeat);
     seatBack.position.set(0, 0.69, -0.09);
     seatBack.rotation.x = -0.14;
-    const seatHeadrest = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.07), matShipLav);
-    seatHeadrest.position.set(0, 0.85, -0.12);
-    shipBody.add(seatBase, seatBack, seatHeadrest);
+    shipBody.add(seatBase, seatBack);
 
-    // Dashboard Console + Warning Light + Two Animated Red-Tipped Joysticks!
-    const dashBoard = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.14), matShipLav);
+    // 3 Padded Cushion Rib Rolls on Backrest
+    for (let rb = -1; rb <= 1; rb++) {
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.042, 0.03), matShipLav);
+      rib.position.set(0, 0.69 + rb * 0.065, -0.055 + rb * 0.01);
+      rib.rotation.x = -0.14;
+      shipBody.add(rib);
+    }
+
+    // Chrome Headrest Posts + Padded Headrest
+    for (const hpSide of [-0.05, 0.05]) {
+      const hPost = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.06, 8), matShipMetal);
+      hPost.position.set(hpSide, 0.81, -0.11);
+      hPost.rotation.x = -0.14;
+      shipBody.add(hPost);
+    }
+    const seatHeadrest = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.07), matShipLav);
+    seatHeadrest.position.set(0, 0.86, -0.125);
+    seatHeadrest.rotation.x = -0.14;
+    shipBody.add(seatHeadrest);
+
+    // Dynamic Cockpit Radar Canvas Display
+    const radarCanvas = document.createElement("canvas");
+    radarCanvas.width = 128; radarCanvas.height = 128;
+    const radarCtx = radarCanvas.getContext("2d");
+    const radarTex = new THREE.CanvasTexture(radarCanvas);
+    radarTex.colorSpace = THREE.SRGBColorSpace;
+    let radarSweepAngle = 0;
+
+    // Dashboard Console + Radar Screen + Instrument Dials + Animated Joysticks!
+    const dashBoard = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.13, 0.15), matShipLav);
     dashBoard.position.set(0, 0.64, 0.36);
     dashBoard.rotation.x = -0.35;
     shipBody.add(dashBoard);
 
+    const radarScreenMat = new THREE.MeshBasicMaterial({ map: radarTex });
+    const radarScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.09), radarScreenMat);
+    radarScreen.position.set(0, 0.68, 0.34);
+    radarScreen.rotation.x = -0.35;
+    shipBody.add(radarScreen);
+
+    // Flanking Mini Gauges & Switches
+    const gaugeLeftMat = new THREE.MeshBasicMaterial({ color: 0x151228 });
+    const gaugeLeft = new THREE.Mesh(new THREE.CircleGeometry(0.024, 16), gaugeLeftMat);
+    gaugeLeft.position.set(-0.10, 0.68, 0.34);
+    gaugeLeft.rotation.x = -0.35;
+    const gaugeNeedle = new THREE.Mesh(new THREE.PlaneGeometry(0.004, 0.02), new THREE.MeshBasicMaterial({ color: 0x24f2ff }));
+    gaugeNeedle.position.set(0, 0.008, 0.002);
+    gaugeNeedle.rotation.z = 0.55;
+    gaugeLeft.add(gaugeNeedle);
+    shipBody.add(gaugeLeft);
+
     const dashAlarmMat = new THREE.MeshStandardMaterial({
       color: 0x24f2ff, emissive: new THREE.Color(0x24f2ff), emissiveIntensity: 0.9
     });
-    const dashAlarmLamp = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), dashAlarmMat);
-    dashAlarmLamp.position.set(0, 0.71, 0.36);
+    const dashAlarmLamp = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), dashAlarmMat);
+    dashAlarmLamp.position.set(0.10, 0.68, 0.34);
     shipBody.add(dashAlarmLamp);
 
+    // Two Articulated Joysticks with Corrugated Rubber Boots & Red Ball Grips!
     const joystickLeft = new THREE.Group();
     const joystickRight = new THREE.Group();
     for (const [jg, jx] of [[joystickLeft, -0.11], [joystickRight, 0.11]]) {
-      jg.position.set(jx, 0.67, 0.26);
-      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.11, 8), matShipMetal);
-      stick.position.y = 0.055;
+      jg.position.set(jx, 0.64, 0.25);
+
+      // Corrugated rubber bellows boot
+      const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.042, 0.038, 10), matVentDark);
+      boot.position.y = 0.019;
+      jg.add(boot);
+
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.12, 8), matShipMetal);
+      stick.position.y = 0.075;
       const knob = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), matJoystickKnob);
-      knob.position.y = 0.115;
+      knob.position.y = 0.135;
       jg.add(stick, knob);
       shipBody.add(jg);
     }
@@ -863,65 +1045,107 @@
       })
     );
     canopyGlass.position.set(0.34, 0, 0);
-    canopyGlass.scale.set(0.96, 1.48, 1.32); // Comfortable room above Chico's helmet & cat ears!
+    canopyGlass.scale.set(0.96, 1.48, 1.32); // Roomy for cat ears & helmet!
     canopyGlass.renderOrder = 11;
     hatchPivot.add(canopyFrame, canopyGlass);
 
-    // 4F. Twin Top Exhaust Pipes + Curved Springy Antenna + Spinning Rear Turbine + Toon Flames!
+    // 4F. Twin Top Exhaust Pipes + Springy Antenna + 12-Blade Turbine + Flame!
     const topChimneyPositions = [[-0.09, 0.75, -0.52], [0.09, 0.73, -0.56]];
     for (const [cx, cy, cz] of topChimneyPositions) {
-      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.22, 14), matShipMetal);
-      pipe.position.set(cx, cy, cz);
-      pipe.rotation.x = -0.35;
-      pipe.rotation.z = cx < 0 ? 0.12 : -0.12;
+      const chimneyGrp = new THREE.Group();
+      chimneyGrp.position.set(cx, cy, cz);
+      chimneyGrp.rotation.x = -0.35;
+      chimneyGrp.rotation.z = cx < 0 ? 0.12 : -0.12;
+
+      // Base Mounting Collar Flange
+      const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.072, 0.03, 14), matShipDarkPurple);
+      chimneyGrp.add(flange);
+
+      // Main pipe
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.22, 14), matShipMetal);
+      pipe.position.y = 0.11;
       pipe.castShadow = true;
-      const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.03, 12), matVentDark);
-      bore.position.y = 0.105;
-      pipe.add(bore);
-      shipBody.add(pipe);
+      chimneyGrp.add(pipe);
+
+      // Mid-tube Clamp Ring with Screw
+      const clampRing = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.009, 8, 16).rotateX(Math.PI / 2), matShipDarkPurple);
+      clampRing.position.y = 0.10;
+      pipe.add(clampRing);
+
+      // Dark interior bore
+      const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.040, 0.04, 12), matVentDark);
+      bore.position.y = 0.21;
+      chimneyGrp.add(bore);
+
+      // Internal Heated Glow Chamber (subtle ember warmth inside!)
+      const heatGlow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.036, 12).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0xff4822 })
+      );
+      heatGlow.position.y = 0.195;
+      chimneyGrp.add(heatGlow);
+
+      shipBody.add(chimneyGrp);
     }
 
-    // Curved Springy Antenna behind cockpit!
+    // Curved Springy Radio Antenna with Coiled Spring Base
     const antennaPivot = new THREE.Group();
     antennaPivot.position.set(-0.08, 0.79, -0.36);
     shipBody.add(antennaPivot);
 
+    // Coiled Spring Base
+    for (let sp = 0; sp < 4; sp++) {
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.006, 6, 14).rotateX(Math.PI / 2), matShipDarkPurple);
+      coil.position.y = sp * 0.016;
+      antennaPivot.add(coil);
+    }
+
     const antCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(-0.02, 0.09, -0.02),
-      new THREE.Vector3(0.03, 0.16, -0.04),
-      new THREE.Vector3(0, 0.23, -0.05)
+      new THREE.Vector3(0, 0.05, 0),
+      new THREE.Vector3(-0.02, 0.12, -0.02),
+      new THREE.Vector3(0.03, 0.19, -0.04),
+      new THREE.Vector3(0, 0.27, -0.05)
     ]);
-    const antStem = new THREE.Mesh(new THREE.TubeGeometry(antCurve, 12, 0.012, 8, false), matShipMetal);
-    const antBall = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), matShipPurple);
-    antBall.position.set(0, 0.24, -0.05);
+    const antStem = new THREE.Mesh(new THREE.TubeGeometry(antCurve, 12, 0.010, 8, false), matShipMetal);
+    const antBallMat = new THREE.MeshStandardMaterial({
+      color: 0x8a45ff, emissive: new THREE.Color(0x6a25ea), emissiveIntensity: 0.8
+    });
+    const antBall = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), antBallMat);
+    antBall.position.set(0, 0.28, -0.05);
     antennaPivot.add(antStem, antBall);
 
-    // Rear Turbine Ring + Spinning 8-Blade Fan!
+    // Rear Turbine Housing + 12 Aerodynamic Blades + Conical Nose Hub!
     const turbineHousing = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28, 0.25, 0.16, 28, 1, false).rotateX(Math.PI / 2),
+      new THREE.CylinderGeometry(0.29, 0.25, 0.18, 28, 1, false).rotateX(Math.PI / 2),
       matShipMetal
     );
     turbineHousing.position.set(0, 0.44, -0.96);
     turbineHousing.castShadow = true;
-    const turbineLip = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.035, 12, 32), matShipDarkPurple);
-    turbineLip.position.set(0, 0.44, -1.03);
+    const turbineLip = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.038, 12, 32), matShipDarkPurple);
+    turbineLip.position.set(0, 0.44, -1.04);
     shipBody.add(turbineHousing, turbineLip);
 
     const turbineFan = new THREE.Group();
     turbineFan.position.set(0, 0.44, -0.98);
     shipBody.add(turbineFan);
-    const fanHub = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), matShipPurple);
+
+    // Aerodynamic Bullet Cone Hub
+    const fanHub = new THREE.Mesh(
+      new THREE.ConeGeometry(0.08, 0.14, 16).rotateX(-Math.PI / 2),
+      matShipPurple
+    );
     turbineFan.add(fanHub);
-    for (let b = 0; b < 8; b++) {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.23, 0.018), matShipLav);
-      const ang = (b / 8) * Math.PI * 2;
-      blade.position.set(Math.cos(ang) * 0.13, Math.sin(ang) * 0.13, 0);
-      blade.rotation.z = ang + 0.35;
+
+    // 12 Aerodynamic Turbine Blades with pitch angle
+    for (let b = 0; b < 12; b++) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.22, 0.016), matShipLav);
+      const ang = (b / 12) * Math.PI * 2;
+      blade.position.set(Math.cos(ang) * 0.14, Math.sin(ang) * 0.14, 0);
+      blade.rotation.z = ang + 0.48; // Pitch angle
       turbineFan.add(blade);
     }
 
-    // Vibrant Multi-Layer Toon Rocket Flame (yellow core + orange flame + cyan tips from intro_ship_sprite.png!)
+    // Vibrant Multi-Layer Toon Rocket Flame
     const flameGroup = new THREE.Group();
     flameGroup.position.set(0, 0.44, -1.04);
     flameGroup.visible = false;
@@ -940,6 +1164,250 @@
       new THREE.MeshBasicMaterial({ color: 0xfff066 })
     );
     flameGroup.add(flameCyanOuter, flameOrange, flameYellow);
+
+    // =========================================================================
+    // 4G. FLAT SURFACE INTERACTIVE GAME PROPS ("A PEDRA", CRISTAIS, COGUMELOS, SLIME)
+    // =========================================================================
+    // Palette for Props (matching SpaceChico game assets!)
+    const matRockSlate = new THREE.MeshStandardMaterial({ color: 0x31244e, roughness: 0.92, metalness: 0.1 });
+    const matRockDark = new THREE.MeshStandardMaterial({ color: 0x221738, roughness: 0.95 });
+    const matCrystalPurple = new THREE.MeshStandardMaterial({
+      color: 0xc842ff, emissive: new THREE.Color(0x7c12bf), emissiveIntensity: 0.95, roughness: 0.18, metalness: 0.15
+    });
+    const matCrystalCyan = new THREE.MeshStandardMaterial({
+      color: 0x24f2ff, emissive: new THREE.Color(0x0ec0d4), emissiveIntensity: 0.95, roughness: 0.15, metalness: 0.2
+    });
+
+    // --- 1. ALIEN CRAGGY ROCK WITH GLOWING CRYSTAL CLUSTERS ("A PEDRA") ---
+    const crystalRockGroup = new THREE.Group();
+    crystalRockGroup.position.set(0.48, 0, 1.24); // Resting in foreground directly on flat table!
+    stageRoot.add(crystalRockGroup);
+
+    // Main craggy faceted stone
+    const rockBaseGeo = new THREE.DodecahedronGeometry(0.36, 1);
+    rockBaseGeo.scale(1.25, 0.75, 1.05);
+    const rockMain = new THREE.Mesh(rockBaseGeo, matRockSlate);
+    rockMain.position.y = 0.18;
+    rockMain.rotation.set(0.2, 0.6, -0.1);
+    rockMain.castShadow = true;
+    rockMain.receiveShadow = true;
+    addInkOutline(rockMain, 1.035);
+    crystalRockGroup.add(rockMain);
+
+    // Secondary smaller companion boulder
+    const rockSide = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 1).scale(1.1, 0.65, 0.9), matRockDark);
+    rockSide.position.set(-0.28, 0.10, 0.12);
+    rockSide.rotation.set(-0.3, 0.8, 0.2);
+    rockSide.castShadow = true;
+    rockSide.receiveShadow = true;
+    addInkOutline(rockSide, 1.04);
+    crystalRockGroup.add(rockSide);
+
+    // 6 Faceted Crystal Spikes emerging from crevices in the rock!
+    const crystalSpikes = [];
+    const spikeSpecs = [
+      { p: [0.06, 0.32, 0.04], r: [-0.22, 0.4, 0.18], s: [0.065, 0.24], mat: matCrystalPurple },
+      { p: [-0.10, 0.29, 0.08], r: [0.35, -0.5, -0.25], s: [0.055, 0.19], mat: matCrystalCyan },
+      { p: [0.18, 0.22, -0.08], r: [0.55, 0.65, 0.4], s: [0.05, 0.17], mat: matCrystalPurple },
+      { p: [-0.22, 0.16, 0.16], r: [-0.4, -0.8, -0.3], s: [0.048, 0.16], mat: matCrystalCyan },
+      { p: [0.12, 0.14, 0.18], r: [0.6, 0.2, 0.5], s: [0.042, 0.14], mat: matCrystalPurple },
+      { p: [-0.05, 0.34, -0.12], r: [-0.5, 0.1, -0.4], s: [0.052, 0.18], mat: matCrystalPurple }
+    ];
+    for (const spec of spikeSpecs) {
+      const spGeo = new THREE.CylinderGeometry(0.001, spec.s[0], spec.s[1], 6);
+      spGeo.translate(0, spec.s[1] * 0.5, 0);
+      const spike = new THREE.Mesh(spGeo, spec.mat);
+      spike.position.set(...spec.p);
+      spike.rotation.set(...spec.r);
+      spike.castShadow = true;
+      addInkOutline(spike, 1.05);
+      crystalRockGroup.add(spike);
+      crystalSpikes.push(spike);
+    }
+
+    // Ground Gems / Shards scattered around the rock base (from screenshot!)
+    const groundShardPositions = [
+      [0.34, 0.035, 0.18, 0.045, matCrystalPurple],
+      [-0.32, 0.03, 0.28, 0.038, matCrystalCyan],
+      [0.15, 0.032, 0.36, 0.042, matCrystalPurple],
+      [-0.18, 0.035, -0.22, 0.04, matCrystalPurple]
+    ];
+    for (const [gx, gy, gz, gs, gMat] of groundShardPositions) {
+      const shard = new THREE.Mesh(new THREE.OctahedronGeometry(gs, 0), gMat);
+      shard.position.set(gx, gy, gz);
+      shard.rotation.set(Math.random() * 2, Math.random() * 2, 0);
+      shard.castShadow = true;
+      crystalRockGroup.add(shard);
+    }
+
+    // Floating Master Power Crystal (Bobs & Rotates gently above the rock, item_crystal.png!)
+    const masterDiamond = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.14, 0).scale(0.85, 1.45, 0.85),
+      matCrystalCyan
+    );
+    masterDiamond.position.set(0, 0.56, 0);
+    masterDiamond.castShadow = true;
+    addInkOutline(masterDiamond, 1.05);
+    crystalRockGroup.add(masterDiamond);
+
+    // --- 2. ALIEN SPOTTED MUSHROOMS (prop_mushrooms.png) ---
+    const mushroomsGroup = new THREE.Group();
+    mushroomsGroup.position.set(-1.42, 0, 0.52); // Resting to the left of the ship
+    stageRoot.add(mushroomsGroup);
+
+    const matStem = new THREE.MeshStandardMaterial({ color: 0xd6cbf4, roughness: 0.65 });
+    const matCapPurple = new THREE.MeshStandardMaterial({ color: 0x7242d8, roughness: 0.42 });
+    const matCapMagenta = new THREE.MeshStandardMaterial({ color: 0xa838e0, roughness: 0.42 });
+    const matGillsCyan = new THREE.MeshStandardMaterial({
+      color: 0x24f2ff, emissive: new THREE.Color(0x12a8be), emissiveIntensity: 0.7
+    });
+
+    const mushroomTops = [];
+    // Tall main mushroom
+    const m1Grp = new THREE.Group();
+    mushroomsGroup.add(m1Grp);
+    const m1Stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.32, 12), matStem);
+    m1Stem.position.y = 0.16;
+    m1Stem.castShadow = true;
+    m1Grp.add(m1Stem);
+
+    const m1Cap = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), matCapPurple);
+    m1Cap.position.y = 0.31;
+    m1Cap.scale.set(1.15, 0.85, 1.15);
+    m1Cap.castShadow = true;
+    addInkOutline(m1Cap, 1.04);
+    // Gills plate underneath cap
+    const m1Gills = new THREE.Mesh(new THREE.CircleGeometry(0.155, 16).rotateX(Math.PI / 2), matGillsCyan);
+    m1Gills.position.y = 0.308;
+    m1Cap.add(m1Gills);
+    // Glowing cyan spots on cap
+    for (let sp = 0; sp < 6; sp++) {
+      const sa = (sp / 6) * Math.PI * 2;
+      const spot = new THREE.Mesh(new THREE.CircleGeometry(0.022, 8).rotateX(-Math.PI * 0.32), matCrystalCyan);
+      spot.position.set(Math.cos(sa) * 0.10, 0.07, Math.sin(sa) * 0.10);
+      m1Cap.add(spot);
+    }
+    m1Grp.add(m1Cap);
+    mushroomTops.push(m1Cap);
+
+    // Medium tilted mushroom
+    const m2Grp = new THREE.Group();
+    m2Grp.position.set(0.18, 0, 0.10);
+    m2Grp.rotation.set(0.12, 0.4, 0.22);
+    mushroomsGroup.add(m2Grp);
+    const m2Stem = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.038, 0.22, 10), matStem);
+    m2Stem.position.y = 0.11;
+    m2Stem.castShadow = true;
+    m2Grp.add(m2Stem);
+    const m2Cap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52), matCapMagenta);
+    m2Cap.position.y = 0.21;
+    m2Cap.scale.set(1.1, 0.8, 1.1);
+    m2Cap.castShadow = true;
+    addInkOutline(m2Cap, 1.04);
+    m2Grp.add(m2Cap);
+    mushroomTops.push(m2Cap);
+
+    // Small baby button mushroom
+    const m3Grp = new THREE.Group();
+    m3Grp.position.set(-0.14, 0, 0.12);
+    m3Grp.rotation.set(-0.15, 0, -0.2);
+    mushroomsGroup.add(m3Grp);
+    const m3Stem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.12, 8), matStem);
+    m3Stem.position.y = 0.06;
+    m3Stem.castShadow = true;
+    m3Grp.add(m3Stem);
+    const m3Cap = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), matCapPurple);
+    m3Cap.position.y = 0.11;
+    m3Cap.scale.set(1.1, 0.75, 1.1);
+    m3Cap.castShadow = true;
+    m3Grp.add(m3Cap);
+    mushroomTops.push(m3Cap);
+
+    // --- 3. ALIEN BIOLUMINESCENT FLOWER (prop_alien_flower.png) ---
+    const flowerGroup = new THREE.Group();
+    flowerGroup.position.set(-1.26, 0, -0.92); // Rear-left perimeter
+    stageRoot.add(flowerGroup);
+
+    // Curved stem
+    const flowerStemCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0.04, 0.15, -0.02),
+      new THREE.Vector3(-0.03, 0.32, 0.04),
+      new THREE.Vector3(0, 0.44, 0)
+    ]);
+    const flowerStem = new THREE.Mesh(new THREE.TubeGeometry(flowerStemCurve, 14, 0.024, 8, false), matShipDarkPurple);
+    flowerStem.castShadow = true;
+    flowerGroup.add(flowerStem);
+
+    // Leaves on stem
+    for (const [ly, lAng, lRotZ] of [[0.16, 0.5, 0.65], [0.28, 3.2, -0.7]]) {
+      const leaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.12, 6, 8).rotateZ(Math.PI / 2), matCrystalCyan);
+      leaf.position.set(Math.cos(lAng) * 0.04, ly, Math.sin(lAng) * 0.04);
+      leaf.rotation.set(0, lAng, lRotZ);
+      flowerGroup.add(leaf);
+    }
+
+    // Flower Blossom Head
+    const blossomHead = new THREE.Group();
+    blossomHead.position.set(0, 0.44, 0);
+    flowerGroup.add(blossomHead);
+
+    const flowerPetals = [];
+    for (let p = 0; p < 5; p++) {
+      const pAng = (p / 5) * Math.PI * 2;
+      const petalGeo = new THREE.SphereGeometry(0.09, 12, 10);
+      petalGeo.scale(0.55, 1.35, 0.22);
+      const petal = new THREE.Mesh(petalGeo, matCrystalCyan);
+      petal.position.set(Math.cos(pAng) * 0.08, 0.06, Math.sin(pAng) * 0.08);
+      petal.rotation.set(0.55 * Math.sin(pAng), -pAng, 0.55 * Math.cos(pAng));
+      blossomHead.add(petal);
+      flowerPetals.push(petal);
+    }
+    const flowerPistil = new THREE.Mesh(
+      new THREE.SphereGeometry(0.055, 14, 14),
+      new THREE.MeshStandardMaterial({ color: 0xffda36, emissive: new THREE.Color(0xff8c18), emissiveIntensity: 0.9 })
+    );
+    flowerPistil.position.y = 0.07;
+    blossomHead.add(flowerPistil);
+
+    // --- 4. MINI CRAWLING PET SLIME (slime_crawl_0.png) ---
+    const slimeGroup = new THREE.Group();
+    slimeGroup.position.set(0.82, 0, -0.72); // Rear-right floor area
+    stageRoot.add(slimeGroup);
+
+    const matSlimeJelly = new THREE.MeshStandardMaterial({
+      color: 0x3af8aa,
+      emissive: new THREE.Color(0x106840),
+      emissiveIntensity: 0.65,
+      roughness: 0.18,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.88
+    });
+    const slimeBody = new THREE.Mesh(
+      new THREE.SphereGeometry(0.13, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      matSlimeJelly
+    );
+    slimeBody.scale.set(1.15, 0.92, 1.15);
+    slimeBody.castShadow = true;
+    addInkOutline(slimeBody, 1.04);
+    slimeGroup.add(slimeBody);
+
+    // Two big cute glossy cartoon eyes on front of slime!
+    const slimeEyeWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const slimeEyePupil = new THREE.MeshBasicMaterial({ color: 0x141226 });
+    for (const eSide of [-1, 1]) {
+      const eyeBall = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), slimeEyeWhite);
+      eyeBall.position.set(eSide * 0.065, 0.08, 0.11);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 10), slimeEyePupil);
+      pupil.position.set(0, 0, 0.024);
+      const shine = new THREE.Mesh(new THREE.CircleGeometry(0.010, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      shine.position.set(0.008, 0.008, 0.018);
+      pupil.add(shine);
+      eyeBall.add(pupil);
+      slimeBody.add(eyeBall);
+    }
+
 
     // =========================================================================
     // 5. CARTOON SMOKE / SPARKLES POOL & FLOATING COMIC BUBBLE
@@ -1139,6 +1607,13 @@
       },
       blinkTimer: 0,
       nextBlink: 2.0
+    };
+
+    const propTimers = {
+      crystalFlash: 0,
+      mushroomWobble: 0,
+      flowerBloom: 0,
+      slimeSquish: 0
     };
 
     function showToast(text, ms = 3200) {
@@ -1450,7 +1925,7 @@
       pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
       raycaster.setFromCamera(pointerNDC, actCam);
 
-      // 1. Tapped Game Spaceship -> Launch hilarious broken-ship animation!
+      // 1. Tapped Game Spaceship -> Launch hilarious broken-ship comedy sequence!
       if (raycaster.intersectObjects(shipGroup.children, true).length > 0) {
         setAct("ship_story");
         return;
@@ -1461,6 +1936,58 @@
         const order = ["party", "pet", "wave", "hero", "sleep"];
         const next = order[(order.indexOf(state.act) + 1) % order.length];
         setAct(next);
+        return;
+      }
+
+      // 3. Tapped Alien Crystal Rock ("A Pedra") -> Crystalline pulse, sparkles & Chico zaps or cheers!
+      if (raycaster.intersectObjects(crystalRockGroup.children, true).length > 0) {
+        sfx.crystal();
+        state.zapTargetLocal.copy(crystalRockGroup.position).add(new THREE.Vector3(0, 0.35, 0));
+        setAct("zap_target");
+        propTimers.crystalFlash = 1.8;
+        const sparkColors = [0x24f2ff, 0xc842ff, 0xfff066, 0x8452ff];
+        for (let i = 0; i < 12; i++) {
+          spawnPuff(
+            state.zapTargetLocal,
+            new THREE.Vector3((Math.random() - 0.5) * 1.1, 0.7 + Math.random() * 0.7, (Math.random() - 0.5) * 1.1),
+            sparkColors[i % 4],
+            0.55,
+            1.2
+          );
+        }
+        showToast("✦ Você ativou a Pedra de Cristal! O Chico coletou energia! 💎", 3400);
+        return;
+      }
+
+      // 4. Tapped Alien Spotted Mushrooms -> Spring wobble & spore puffs!
+      if (raycaster.intersectObjects(mushroomsGroup.children, true).length > 0) {
+        sfx.boing();
+        propTimers.mushroomWobble = 1.0;
+        const mPos = mushroomsGroup.position.clone().add(new THREE.Vector3(0, 0.35, 0));
+        for (let i = 0; i < 8; i++) {
+          spawnPuff(mPos, new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.5 + Math.random() * 0.4, (Math.random() - 0.5) * 0.6), 0x986aff, 0.45, 0.9);
+        }
+        showToast("🍄 Cogumelos alienígenas saltitantes!", 2600);
+        return;
+      }
+
+      // 5. Tapped Alien Bioluminescent Flower -> Petal flutter & pollen sparkles!
+      if (raycaster.intersectObjects(flowerGroup.children, true).length > 0) {
+        sfx.bloom();
+        propTimers.flowerBloom = 1.2;
+        const flPos = flowerGroup.position.clone().add(new THREE.Vector3(0, 0.48, 0));
+        for (let i = 0; i < 8; i++) {
+          spawnPuff(flPos, new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.6 + Math.random() * 0.4, (Math.random() - 0.5) * 0.5), 0x24f2ff, 0.42, 1.0);
+        }
+        showToast("🌸 Flor alienígena espalhando pólen cósmico!", 2600);
+        return;
+      }
+
+      // 6. Tapped Mini Slime -> Squish flat & 360 flip!
+      if (raycaster.intersectObjects(slimeGroup.children, true).length > 0) {
+        sfx.squish();
+        propTimers.slimeSquish = 1.1;
+        showToast("🟢 Slime alienígena cutucado! Nhéc!", 2600);
         return;
       }
 
@@ -1688,6 +2215,96 @@
       if (state.anchored && chicoLoaded) {
         state.actTime += dt;
         const t = state.actTime;
+
+        // Animated Cockpit Flight Radar Screen Canvas update
+        radarSweepAngle += dt * 3.4;
+        radarCtx.fillStyle = "#0c0a1c";
+        radarCtx.fillRect(0, 0, 128, 128);
+        radarCtx.strokeStyle = "rgba(36, 242, 255, 0.32)";
+        radarCtx.lineWidth = 1.5;
+        // Range rings
+        radarCtx.beginPath();
+        radarCtx.arc(64, 64, 26, 0, Math.PI * 2);
+        radarCtx.arc(64, 64, 52, 0, Math.PI * 2);
+        radarCtx.stroke();
+        // Crosshairs
+        radarCtx.beginPath();
+        radarCtx.moveTo(64, 6); radarCtx.lineTo(64, 122);
+        radarCtx.moveTo(6, 64); radarCtx.lineTo(122, 64);
+        radarCtx.stroke();
+        // Sweeping radar beam
+        radarCtx.strokeStyle = "#24f2ff";
+        radarCtx.lineWidth = 2.5;
+        radarCtx.beginPath();
+        radarCtx.moveTo(64, 64);
+        radarCtx.lineTo(64 + Math.cos(radarSweepAngle) * 54, 64 + Math.sin(radarSweepAngle) * 54);
+        radarCtx.stroke();
+        // Blip
+        const blipPulse = 0.5 + 0.5 * Math.sin(elapsed * 6);
+        radarCtx.fillStyle = `rgba(255, 68, 100, ${blipPulse})`;
+        radarCtx.beginPath();
+        radarCtx.arc(88, 44, 4.5, 0, Math.PI * 2);
+        radarCtx.fill();
+        radarTex.needsUpdate = true;
+
+        // Dynamic Flat Surface Props Animation
+        // A. Floating Master Diamond Crystal
+        masterDiamond.rotation.y += dt * 1.8;
+        masterDiamond.position.y = 0.56 + 0.035 * Math.sin(elapsed * 2.8);
+        if (propTimers.crystalFlash > 0) {
+          propTimers.crystalFlash = Math.max(0, propTimers.crystalFlash - dt);
+          masterDiamond.rotation.y += dt * 8.0;
+          matCrystalPurple.emissiveIntensity = 1.4;
+          matCrystalCyan.emissiveIntensity = 1.5;
+        } else {
+          matCrystalPurple.emissiveIntensity = 0.95 + 0.35 * Math.sin(elapsed * 3.2);
+          matCrystalCyan.emissiveIntensity = 0.95 + 0.35 * Math.cos(elapsed * 3.2);
+        }
+
+        // B. Alien Mushrooms Spring Wobble
+        if (propTimers.mushroomWobble > 0) {
+          propTimers.mushroomWobble = Math.max(0, propTimers.mushroomWobble - dt);
+          const wob = Math.sin(propTimers.mushroomWobble * 22) * propTimers.mushroomWobble * 0.35;
+          m1Grp.rotation.z = wob;
+          m2Grp.rotation.z = -wob * 0.8;
+        } else {
+          m1Grp.rotation.z = 0.03 * Math.sin(elapsed * 1.6);
+        }
+
+        // C. Alien Flower Petal Breathing & Bloom
+        if (propTimers.flowerBloom > 0) {
+          propTimers.flowerBloom = Math.max(0, propTimers.flowerBloom - dt);
+          blossomHead.rotation.y += dt * 7.5;
+        } else {
+          blossomHead.rotation.y += dt * 0.8;
+        }
+        for (let p = 0; p < flowerPetals.length; p++) {
+          const petalBreath = 0.55 + 0.08 * Math.sin(elapsed * 2.2 + p);
+          flowerPetals[p].rotation.x = petalBreath;
+        }
+
+        // D. Mini Crawling Pet Slime (accordion crawl + squish-flip on tap!)
+        if (propTimers.slimeSquish > 0) {
+          propTimers.slimeSquish = Math.max(0, propTimers.slimeSquish - dt);
+          const u = 1 - (propTimers.slimeSquish / 1.1);
+          if (u < 0.28) {
+            // Squish flat into pancake
+            slimeBody.scale.set(1.5, 0.18, 1.5);
+            slimeGroup.position.y = 0;
+          } else {
+            // Pop up into air and backflip 360 deg!
+            const jumpU = (u - 0.28) / 0.72;
+            const jumpY = Math.sin(jumpU * Math.PI) * 0.42;
+            slimeGroup.position.y = jumpY;
+            slimeGroup.rotation.x = jumpU * Math.PI * 2;
+            slimeBody.scale.set(0.95, 1.25, 0.95);
+          }
+        } else {
+          slimeGroup.position.y = 0;
+          slimeGroup.rotation.x = 0;
+          const crawlCycle = Math.sin(elapsed * 3.2);
+          slimeBody.scale.set(1.15 + crawlCycle * 0.12, 0.92 - crawlCycle * 0.15, 1.15 + crawlCycle * 0.12);
+        }
 
         // Ship cyan strip subtle breathing + turbine idle spin
         for (const barMat of shipCyanPanels) {
