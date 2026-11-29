@@ -242,6 +242,44 @@
 
     .status-toast.hidden { opacity: 0; }
 
+    .walk-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(36, 242, 255, 0.45);
+      border-radius: 999px;
+      pointer-events: auto;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      animation: pulsePill 2.5s infinite ease-in-out;
+    }
+
+    @keyframes pulsePill {
+      0%, 100% { border-color: rgba(36, 242, 255, 0.45); }
+      50% { border-color: rgba(132, 82, 255, 0.7); }
+    }
+
+    .walk-btn {
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      padding: 5px 9px;
+      border-radius: 999px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .walk-btn:active {
+      background: linear-gradient(135deg, #7d4dff, #22d6eb);
+      transform: scale(0.94);
+    }
+
     .controls-row {
       display: flex;
       align-items: center;
@@ -372,9 +410,9 @@
       <div class="mascot-badge">🚀</div>
       <h1>SpaceChico • AR na Superfície</h1>
       <p>Coloque o SpaceChico e a nave oficial do jogo direto em uma <strong>superfície plana</strong> (mesa ou chão), toque na nave para vê-lo tentar decolar e tire fotos!</p>
-      <button class="primary-start-btn" id="btnStartCamAr" type="button">📷 Abrir Câmera na Superfície</button>
-      <button class="secondary-start-btn" id="btnStartXrSlam" type="button" style="display:none;">📍 ARCore 6DoF (Andar em volta)</button>
-      <button class="secondary-start-btn" id="btnStart3D" type="button">🌈 Ver em 3D (sem câmera)</button>
+      <button class="primary-start-btn" id="btnStartMainAr" type="button">📍 Iniciar AR e Ancorar na Superfície</button>
+      <div style="font-size:0.80rem; color:#7ff7ff; margin-bottom:12px; font-weight:600;">✨ Permite ancorar no chão/mesa e andar em volta em 360°!</div>
+      <button class="secondary-start-btn" id="btnStart3D" type="button">🌈 Ver em 3D Studio (sem câmera)</button>
     </div>
 
     <!-- Minimal Top Bar -->
@@ -399,6 +437,15 @@
     <!-- Bottom Pose Strip + Shutter -->
     <div class="bottom-bar" id="bottomBar">
       <div class="status-toast hidden" id="toast"></div>
+
+      <!-- 360 Walk & Orbit Controls for Camera AR -->
+      <div class="walk-pill" id="walkPill" style="display:none;">
+        <button class="walk-btn" id="btnWalkLeft" type="button">↶ Girar E</button>
+        <button class="walk-btn" id="btnWalkNear" type="button">🔍 Perto</button>
+        <span style="font-size:0.72rem; color:#24f2ff; font-weight:800; padding:0 2px;">🚶 Andar 360°</span>
+        <button class="walk-btn" id="btnWalkFar" type="button">🔎 Longe</button>
+        <button class="walk-btn" id="btnWalkRight" type="button">↷ Girar D</button>
+      </div>
 
       <div class="controls-row" id="controlsRow" style="display:none;">
         <div class="pose-strip">
@@ -1670,11 +1717,17 @@
     });
 
     // =========================================================================
-    // 8. CAMERA AR, WEBXR SLAM & STUDIO PREVIEW
+    // 8. TRUE 6DoF ANCHORED AR (WEBXR HARDWARE SLAM + 360° WALK ORBIT FALLBACK)
     // =========================================================================
     let mediaStream = null;
     let xrSession = null;
     let hitTestSource = null;
+
+    // 6DoF Camera Walk & Orbit State (enables walking 360° around the anchored diorama on any device!)
+    let camWalkAngle = 0;
+    let camWalkRadius = 1.65;
+    let camWalkHeight = 0.65;
+    let lastStepTime = 0;
 
     const zee = new THREE.Vector3(0, 0, 1);
     const imuEuler = new THREE.Euler();
@@ -1710,18 +1763,93 @@
       hasImu = true;
     });
 
-    if (navigator.xr && navigator.xr.isSessionSupported) {
-      navigator.xr.isSessionSupported("immersive-ar").then((ok) => {
-        if (ok) document.getElementById("btnStartXrSlam").style.display = "inline-block";
-      }).catch(() => {});
-    }
+    // Pedometer step detection: translates the camera when the user takes physical steps with their phone!
+    window.addEventListener("devicemotion", (e) => {
+      if (!state.anchored || state.mode !== "cam-ar") return;
+      const acc = e.acceleration || e.accelerationIncludingGravity;
+      if (!acc) return;
+      const mag = Math.hypot(acc.x || 0, (acc.y || 0) - 9.8, acc.z || 0);
+      if (mag > 2.2 && performance.now() - lastStepTime > 340) {
+        lastStepTime = performance.now();
+        // If walking forward/back, adjust orbit radius slightly
+        camWalkRadius = THREE.MathUtils.clamp(camWalkRadius - 0.12, 0.7, 3.8);
+      }
+    });
 
-    document.getElementById("btnStartCamAr").addEventListener("click", async () => {
+    // Smart AR Launcher: Automatically starts WebXR 6DoF SLAM if available, or Camera AR with 360° Walk
+    document.getElementById("btnStartMainAr").addEventListener("click", async () => {
+      sfx.unlock();
       if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
         DeviceOrientationEvent.requestPermission().catch(() => {});
       }
-      sfx.unlock();
+      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+        DeviceMotionEvent.requestPermission().catch(() => {});
+      }
 
+      // 1. Try Hardware WebXR 6DoF SLAM (ARCore / ARKit WebXR)
+      if (navigator.xr && navigator.xr.isSessionSupported) {
+        try {
+          const supported = await navigator.xr.isSessionSupported("immersive-ar");
+          if (supported) {
+            await startWebXrSession();
+            return;
+          }
+        } catch (_) {}
+      }
+
+      // 2. Fallback to Camera AR with Fixed Surface Anchoring + 360° Walk Orbit
+      await startCameraAr();
+    });
+
+    async function startWebXrSession() {
+      try {
+        xrSession = await navigator.xr.requestSession("immersive-ar", {
+          requiredFeatures: ["hit-test"],
+          optionalFeatures: ["dom-overlay", "anchors", "local-floor"],
+          domOverlay: { root: document.getElementById("uiRoot") }
+        });
+
+        try {
+          await renderer.xr.setReferenceSpaceType("local-floor");
+        } catch (_) {
+          await renderer.xr.setReferenceSpaceType("local");
+        }
+        await renderer.xr.setSession(xrSession);
+
+        const viewerSpace = await xrSession.requestReferenceSpace("viewer");
+        hitTestSource = await xrSession.requestHitTestSource({ space: viewerSpace });
+
+        reticle.matrixAutoUpdate = false;
+        document.body.classList.add("xr-active");
+        studioFloorPad.visible = false;
+        scene.background = null;
+        renderer.setClearColor(0x000000, 0);
+        controls.enabled = false;
+
+        state.mode = "xr-ar";
+        state.anchored = false;
+        stageRoot.visible = false;
+
+        document.getElementById("startScreen").classList.add("hidden");
+        placeBanner.classList.add("show");
+        placeTitle.textContent = "Mire na mesa ou chão plano";
+        placeDesc.textContent = "Toque na tela para ANCORAR o SpaceChico e andar em volta!";
+
+        xrSession.addEventListener("select", () => {
+          if (!state.anchored && reticle.visible) anchorDiorama();
+        });
+        xrSession.addEventListener("end", () => {
+          hitTestSource = null;
+          xrSession = null;
+          document.body.classList.remove("xr-active");
+          enterStudioMode();
+        });
+      } catch (err) {
+        await startCameraAr();
+      }
+    }
+
+    async function startCameraAr() {
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
@@ -1746,53 +1874,13 @@
 
         document.getElementById("startScreen").classList.add("hidden");
         placeBanner.classList.add("show");
+        placeTitle.textContent = "Aponte para a superfície plana";
+        placeDesc.textContent = "Mire na mesa ou chão e toque para ANCORAR o cenário!";
       } catch (err) {
         enterStudioMode();
-        showToast("Câmera indisponível neste aparelho — abrindo Cenário 3D!");
+        showToast("Câmera indisponível — abrindo Cenário 3D Studio!");
       }
-    });
-
-    document.getElementById("btnStartXrSlam").addEventListener("click", async () => {
-      sfx.unlock();
-      try {
-        xrSession = await navigator.xr.requestSession("immersive-ar", {
-          requiredFeatures: ["hit-test"],
-          optionalFeatures: ["dom-overlay"],
-          domOverlay: { root: document.getElementById("uiRoot") }
-        });
-        renderer.xr.setReferenceSpaceType("local");
-        await renderer.xr.setSession(xrSession);
-
-        const viewerSpace = await xrSession.requestReferenceSpace("viewer");
-        hitTestSource = await xrSession.requestHitTestSource({ space: viewerSpace });
-
-        reticle.matrixAutoUpdate = false;
-        document.body.classList.add("xr-active");
-        studioFloorPad.visible = false;
-        scene.background = null;
-        renderer.setClearColor(0x000000, 0);
-        controls.enabled = false;
-
-        state.mode = "xr-ar";
-        state.anchored = false;
-        stageRoot.visible = false;
-
-        document.getElementById("startScreen").classList.add("hidden");
-        placeBanner.classList.add("show");
-
-        xrSession.addEventListener("select", () => {
-          if (!state.anchored && reticle.visible) anchorDiorama();
-        });
-        xrSession.addEventListener("end", () => {
-          hitTestSource = null;
-          xrSession = null;
-          document.body.classList.remove("xr-active");
-          enterStudioMode();
-        });
-      } catch (_) {
-        document.getElementById("btnStartCamAr").click();
-      }
-    });
+    }
 
     function enterStudioMode() {
       if (mediaStream) {
@@ -1814,6 +1902,7 @@
       stageRoot.scale.setScalar(1.0);
       stageRoot.visible = true;
       state.anchored = true;
+      document.getElementById("walkPill").style.display = "none";
       document.getElementById("controlsRow").style.display = "flex";
       setAct("wave");
     }
@@ -1827,13 +1916,18 @@
       if (!reticle.visible) return;
       if (state.mode === "xr-ar") {
         stageRoot.position.setFromMatrixPosition(reticle.matrix);
+        const actCam = renderer.xr.getCamera();
+        const camPos = new THREE.Vector3().setFromMatrixPosition(actCam.matrixWorld);
+        stageRoot.rotation.set(0, Math.atan2(camPos.x - stageRoot.position.x, camPos.z - stageRoot.position.z), 0);
       } else {
         stageRoot.position.copy(reticle.position);
+        stageRoot.rotation.set(0, Math.atan2(camera.position.x - stageRoot.position.x, camera.position.z - stageRoot.position.z), 0);
+        // Calibrate walk orbit around the anchored position
+        camWalkAngle = 0;
+        camWalkRadius = 1.65;
+        camWalkHeight = 0.65;
       }
 
-      const actCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
-      const camPos = new THREE.Vector3().setFromMatrixPosition(actCam.matrixWorld);
-      stageRoot.rotation.set(0, Math.atan2(camPos.x - stageRoot.position.x, camPos.z - stageRoot.position.z), 0);
       stageRoot.scale.setScalar(state.arScale);
       stageRoot.visible = true;
 
@@ -1842,6 +1936,14 @@
       placeBanner.classList.remove("show");
       document.getElementById("btnMove").style.display = "inline-flex";
       document.getElementById("controlsRow").style.display = "flex";
+
+      if (state.mode === "cam-ar") {
+        document.getElementById("walkPill").style.display = "flex";
+        showToast("📍 Ancorado! Use os botões abaixo ou deslize a tela para ANDAR EM VOLTA em 360°! 🚀", 5200);
+      } else {
+        document.getElementById("walkPill").style.display = "none";
+        showToast("📍 Ancorado na superfície! Você pode andar fisicamente em volta do Chico e da nave! 🚶✨", 5200);
+      }
 
       sfx.hop();
       setAct("wave");
@@ -1852,8 +1954,27 @@
       if (state.mode !== "cam-ar" && state.mode !== "xr-ar") return;
       state.anchored = false;
       stageRoot.visible = false;
+      document.getElementById("walkPill").style.display = "none";
       document.getElementById("controlsRow").style.display = "none";
       placeBanner.classList.add("show");
+    });
+
+    // 360 Walk & Orbit Buttons for Camera AR
+    document.getElementById("btnWalkLeft").addEventListener("click", () => {
+      camWalkAngle += 0.35;
+      sfx.hop();
+    });
+    document.getElementById("btnWalkRight").addEventListener("click", () => {
+      camWalkAngle -= 0.35;
+      sfx.hop();
+    });
+    document.getElementById("btnWalkNear").addEventListener("click", () => {
+      camWalkRadius = THREE.MathUtils.clamp(camWalkRadius - 0.25, 0.65, 4.0);
+      sfx.hop();
+    });
+    document.getElementById("btnWalkFar").addEventListener("click", () => {
+      camWalkRadius = THREE.MathUtils.clamp(camWalkRadius + 0.25, 0.65, 4.0);
+      sfx.hop();
     });
 
     const btnScale = document.getElementById("btnScale");
@@ -1908,7 +2029,13 @@
         stageRoot.scale.setScalar(state.arScale);
         return;
       }
-      if (state.mode === "cam-ar" && !hasImu && activeTouches.size === 1) {
+      // When anchored in Camera AR, dragging on the screen smoothly orbits/walks around the diorama!
+      if (state.mode === "cam-ar" && state.anchored && activeTouches.size === 1) {
+        camWalkAngle -= e.movementX * 0.006;
+        camWalkHeight = THREE.MathUtils.clamp(camWalkHeight - e.movementY * 0.003, 0.18, 2.2);
+        return;
+      }
+      if (state.mode === "cam-ar" && !state.anchored && !hasImu && activeTouches.size === 1) {
         manualYaw -= e.movementX * 0.004;
         manualPitch = THREE.MathUtils.clamp(manualPitch - e.movementY * 0.004, -1.2, -0.08);
       }
@@ -2177,17 +2304,18 @@
           reticle.visible = false;
         }
       } else if (state.mode === "cam-ar") {
-        if (hasImu) {
-          targetImuQuat.copy(calibImuQuat).multiply(rawImuQuat);
-          camera.quaternion.slerp(targetImuQuat, 0.24);
-        } else {
-          imuEuler.set(manualPitch, manualYaw, 0, "YXZ");
-          targetImuQuat.setFromEuler(imuEuler);
-          camera.quaternion.slerp(targetImuQuat, 0.2);
-        }
-        camera.updateMatrixWorld();
-
         if (!state.anchored) {
+          if (hasImu) {
+            targetImuQuat.copy(calibImuQuat).multiply(rawImuQuat);
+            camera.quaternion.slerp(targetImuQuat, 0.24);
+          } else {
+            imuEuler.set(manualPitch, manualYaw, 0, "YXZ");
+            targetImuQuat.setFromEuler(imuEuler);
+            camera.quaternion.slerp(targetImuQuat, 0.2);
+          }
+          camera.position.set(0, 0.56, 0);
+          camera.updateMatrixWorld();
+
           raycaster.setFromCamera(centerNDC, camera);
           if (raycaster.ray.direction.y < -0.06 && raycaster.ray.intersectPlane(groundPlane, reticleHit)) {
             const hd = Math.hypot(reticleHit.x, reticleHit.z);
@@ -2195,7 +2323,7 @@
             reticle.visible = true;
             reticle.position.set(reticleHit.x, 0, reticleHit.z);
             placeTitle.textContent = "Superfície plana detectada! ✓";
-            placeDesc.textContent = "Toque na tela para apoiar a nave e o SpaceChico aqui!";
+            placeDesc.textContent = "Toque na tela para ANCORAR e andar em volta!";
           } else {
             const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
             fwd.y = 0;
@@ -2204,8 +2332,22 @@
             reticle.visible = true;
             reticle.position.set(fwd.x * 0.95, 0, fwd.z * 0.95);
             placeTitle.textContent = "Aponte para a superfície plana";
-            placeDesc.textContent = "Incline o celular mirando na mesa/chão e toque para fixar!";
+            placeDesc.textContent = "Mire na mesa/chão e toque para fixar!";
           }
+        } else {
+          // FIXED PHYSICAL ANCHORING: Camera walks & orbits around the stationary diorama!
+          const targetX = stageRoot.position.x + Math.sin(camWalkAngle) * camWalkRadius;
+          const targetZ = stageRoot.position.z + Math.cos(camWalkAngle) * camWalkRadius;
+          const targetY = stageRoot.position.y + camWalkHeight;
+          camera.position.set(targetX, targetY, targetZ);
+          const lookAtTarget = stageRoot.position.clone().add(new THREE.Vector3(0, 0.32, 0));
+          camera.lookAt(lookAtTarget);
+
+          // Subtle blend with phone gyro tilt for authentic hand-held feel
+          if (hasImu) {
+            camera.rotation.z += (rawImuQuat.z * 0.15 - camera.rotation.z * 0.1);
+          }
+          camera.updateMatrixWorld();
         }
       }
 
