@@ -2,22 +2,24 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ==========================================================
-echo   Publicando SpaceChico 3D no GitHub (Allana-Pimentel/3dChico)
+echo   Conectando este projeto ao GitHub (Allana-Pimentel/3dChico)
 echo ==========================================================
 echo.
-echo Se abrir uma janela do GitHub, clique em "Sign in with your browser".
+echo 1. Fazendo login oficial no GitHub pelo navegador...
+git credential-manager github login --browser
 echo.
-git push -u origin main
+echo 2. Enviando a nova versao WebAR para Allana-Pimentel/3dChico...
+git push -u --force origin main
 if %errorlevel% equ 0 (
     echo.
     echo ==========================================================
-    echo   SUCESSO! Arquivos enviados para o GitHub!
-    echo   Agora na aba que vai abrir, selecione Branch: "main" e clique em "Save".
+    echo   CONECTADO COM SUCESSO!
+    echo   O codigo agora esta vinculado ao seu GitHub e atualizado!
+    echo   Link no ar em ~30s: https://allana-pimentel.github.io/3dChico/
     echo ==========================================================
-    start "" "https://github.com/Allana-Pimentel/3dChico/settings/pages"
 ) else (
     echo.
-    echo O envio nao concluiu. Verifique o login do GitHub e tente novamente.
+    echo Nao foi possivel concluir o envio. Confirme o login no navegador e tente novamente.
 )
 echo.
 pause
