@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>SpaceChico • Diorama AR na Mesa</title>
+  <title>SpaceChico • Diorama AR do Jogo</title>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script type="importmap">
     {
@@ -15,12 +15,12 @@
   </script>
   <style>
     :root {
-      --bg-card: rgba(24, 22, 38, 0.76);
-      --border: rgba(255, 255, 255, 0.22);
-      --accent: #8b6eff;
-      --mint: #4ce0d2;
-      --text: #fbfbfe;
-      --muted: #c8cae0;
+      --bg-card: rgba(24, 18, 46, 0.78);
+      --border: rgba(255, 255, 255, 0.24);
+      --purple: #8452ff;
+      --cyan: #24f2ff;
+      --text: #ffffff;
+      --muted: #cfcbe8;
     }
 
     * {
@@ -36,7 +36,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #141224;
+      background: #17112e;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       color: var(--text);
       touch-action: none;
@@ -53,17 +53,9 @@
       background: #000;
     }
 
-    body.cam-active {
-      background: transparent !important;
-    }
-
-    body.cam-active video#camVideo {
-      display: block;
-    }
-
-    body.xr-active {
-      background: transparent !important;
-    }
+    body.cam-active { background: transparent !important; }
+    body.cam-active video#camVideo { display: block; }
+    body.xr-active { background: transparent !important; }
 
     #scene-container {
       position: fixed;
@@ -81,13 +73,13 @@
       pointer-events: none;
     }
 
-    /* Clean Launch Screen */
+    /* Vibrant Launch Screen */
     #startScreen {
       position: fixed;
       inset: 0;
       z-index: 40;
       pointer-events: auto;
-      background: linear-gradient(180deg, #1f1b38 0%, #121022 100%);
+      background: linear-gradient(170deg, #4b3185 0%, #2a2159 48%, #161130 100%);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -99,21 +91,27 @@
     #startScreen.hidden { display: none; }
 
     .mascot-badge {
-      width: 74px;
-      height: 74px;
-      border-radius: 24px;
-      background: #2b244d;
-      border: 2px solid rgba(255, 255, 255, 0.16);
+      width: 82px;
+      height: 82px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #7444db, #24d9eb);
+      border: 3px solid rgba(255, 255, 255, 0.35);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 2.1rem;
+      font-size: 2.3rem;
       margin-bottom: 16px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+      animation: bounceBadge 2.2s ease-in-out infinite;
+    }
+
+    @keyframes bounceBadge {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.04); }
     }
 
     #startScreen h1 {
-      font-size: 1.4rem;
+      font-size: 1.5rem;
       font-weight: 800;
       margin-bottom: 8px;
     }
@@ -121,38 +119,38 @@
     #startScreen p {
       font-size: 0.88rem;
       color: var(--muted);
-      max-width: 320px;
+      max-width: 330px;
       line-height: 1.48;
       margin-bottom: 22px;
     }
 
     .primary-start-btn {
-      width: min(320px, 100%);
+      width: min(330px, 100%);
       padding: 15px 22px;
-      border-radius: 16px;
-      border: none;
-      background: #7c5cff;
+      border-radius: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, #22d6eb 0%, #7d4dff 100%);
       color: #fff;
-      font-size: 0.98rem;
-      font-weight: 700;
+      font-size: 1rem;
+      font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 8px 24px rgba(124, 92, 255, 0.38);
+      box-shadow: 0 10px 26px rgba(34, 214, 235, 0.35);
       margin-bottom: 10px;
     }
 
     .secondary-start-btn {
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.11);
       border: 1px solid var(--border);
-      color: var(--muted);
+      color: #fff;
       padding: 11px 18px;
       border-radius: 14px;
       font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
-      margin-top: 4px;
+      margin-top: 6px;
     }
 
-    /* Clean Minimal Top Bar */
+    /* Top Bar */
     .top-bar {
       position: absolute;
       top: max(12px, env(safe-area-inset-top));
@@ -180,8 +178,8 @@
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       color: var(--text);
-      font-size: 0.78rem;
-      font-weight: 600;
+      font-size: 0.77rem;
+      font-weight: 700;
       display: inline-flex;
       align-items: center;
       gap: 5px;
@@ -189,54 +187,56 @@
     }
 
     .chip-btn.active {
-      background: rgba(139, 110, 255, 0.85);
-      border-color: #b7a4ff;
+      background: linear-gradient(135deg, #7d4dff, #22d6eb);
+      border-color: rgba(255, 255, 255, 0.5);
     }
 
-    /* Simple Placement Banner */
+    /* Placement Prompt */
     #placeBanner {
       position: absolute;
-      top: 18%;
+      top: 17%;
       left: 50%;
       transform: translateX(-50%);
       background: var(--bg-card);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      border: 1px solid var(--border);
-      padding: 11px 18px;
-      border-radius: 16px;
+      border: 1.5px solid rgba(36, 242, 255, 0.55);
+      padding: 12px 18px;
+      border-radius: 18px;
       text-align: center;
-      width: min(295px, 86vw);
+      width: min(305px, 88vw);
       display: none;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
     }
 
     #placeBanner.show { display: block; }
-    #placeBanner strong { display: block; font-size: 0.86rem; margin-bottom: 3px; color: #fff; }
-    #placeBanner span { font-size: 0.76rem; color: var(--muted); }
+    #placeBanner strong { display: block; font-size: 0.88rem; margin-bottom: 3px; color: #7ff7ff; }
+    #placeBanner span { font-size: 0.77rem; color: #fff; line-height: 1.35; }
 
-    /* Clean Bottom Controls (Poses + Photo Shutter) */
+    /* Bottom Dock */
     .bottom-bar {
       position: absolute;
-      left: 12px;
-      right: 12px;
+      left: 10px;
+      right: 10px;
       bottom: max(14px, env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       pointer-events: none;
     }
 
     .status-toast {
       background: var(--bg-card);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.26);
       padding: 6px 14px;
       border-radius: 999px;
       font-size: 0.76rem;
+      font-weight: 600;
       color: #fff;
+      text-align: center;
       transition: opacity 0.3s ease;
     }
 
@@ -272,45 +272,42 @@
       padding: 7px 11px;
       border-radius: 999px;
       font-size: 0.75rem;
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
     }
 
     .pose-btn.active {
-      background: #7c5cff;
+      background: linear-gradient(135deg, #7d4dff, #22d6eb);
       color: #fff;
     }
 
-    /* Clean White Camera Shutter Button */
     .shutter-btn {
       width: 52px;
       height: 52px;
       border-radius: 50%;
       border: 3px solid #ffffff;
-      background: rgba(255, 255, 255, 0.9);
-      color: #18152c;
+      background: rgba(255, 255, 255, 0.94);
+      color: #1f173c;
       font-size: 1.25rem;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 5px 18px rgba(0, 0, 0, 0.38);
       transition: transform 0.14s ease;
     }
 
-    .shutter-btn:active {
-      transform: scale(0.9);
-    }
+    .shutter-btn:active { transform: scale(0.9); }
 
-    /* Photo Snapshot Preview Modal */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 60;
       pointer-events: auto;
-      background: rgba(10, 9, 20, 0.84);
+      background: rgba(12, 9, 26, 0.84);
       backdrop-filter: blur(10px);
       display: none;
       align-items: center;
@@ -322,8 +319,8 @@
 
     .modal-card {
       width: min(360px, 100%);
-      background: #1c1930;
-      border: 1px solid var(--border);
+      background: #211a3e;
+      border: 1.5px solid var(--border);
       border-radius: 22px;
       padding: 18px;
       text-align: center;
@@ -333,74 +330,35 @@
 
     .close-btn {
       position: absolute;
-      top: 10px;
-      right: 10px;
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
-      font-size: 1rem;
-      cursor: pointer;
+      top: 10px; right: 10px; width: 30px; height: 30px;
+      border-radius: 50%; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 1rem; cursor: pointer;
     }
 
-    .modal-card h3 {
-      font-size: 1rem;
-      margin-bottom: 10px;
-    }
+    .modal-card h3 { font-size: 1rem; margin-bottom: 10px; }
 
     #photoPreviewImg {
       width: 100%;
       max-height: 58vh;
       object-fit: contain;
       border-radius: 14px;
-      border: 2px solid rgba(255, 255, 255, 0.18);
+      border: 2px solid rgba(255, 255, 255, 0.22);
       margin-bottom: 12px;
       background: #000;
     }
 
-    .modal-actions {
-      display: flex;
-      gap: 8px;
-    }
-
+    .modal-actions { display: flex; gap: 8px; }
     .modal-btn {
-      flex: 1;
-      padding: 11px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
-      font-weight: 600;
-      font-size: 0.82rem;
-      cursor: pointer;
+      flex: 1; padding: 11px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.1); color: #fff; font-weight: 700; font-size: 0.82rem; cursor: pointer;
     }
+    .modal-btn.primary { background: linear-gradient(135deg, #7d4dff, #22d6eb); border: none; }
 
-    .modal-btn.primary {
-      background: #7c5cff;
-      border: none;
-    }
-
-    .qr-box {
-      background: #fff;
-      padding: 14px;
-      border-radius: 16px;
-      display: inline-flex;
-      margin: 8px 0 12px;
-    }
-
+    .qr-box { background: #fff; padding: 14px; border-radius: 16px; display: inline-flex; margin: 8px 0 12px; }
     .qr-box svg { width: 186px; height: 186px; display: block; }
-
     .url-input {
-      width: 100%;
-      padding: 9px 11px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: rgba(0, 0, 0, 0.3);
-      color: #fff;
-      font-size: 0.76rem;
-      margin-bottom: 10px;
+      width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.35); color: #fff; font-size: 0.76rem; margin-bottom: 10px;
     }
   </style>
 </head>
@@ -409,21 +367,20 @@
   <div id="scene-container"></div>
 
   <div id="uiRoot">
-    <!-- Clean Start Screen -->
+    <!-- Start Screen -->
     <div id="startScreen">
-      <div class="mascot-badge">🐱‍🚀</div>
-      <h1>SpaceChico na Mesa</h1>
-      <p>Coloque a mini-ilha lunar e a nave do SpaceChico sobre a sua mesa real pela câmera, toque na nave para ver o que acontece e tire fotos!</p>
-      <button class="primary-start-btn" id="btnStartCamAr" type="button">📷 Abrir Câmera na Mesa</button>
-      <button class="secondary-start-btn" id="btnStartXrSlam" type="button" style="display:none;">📍 Modo ARCore 6DoF (Andar ao redor)</button>
-      <button class="secondary-start-btn" id="btnStart3D" type="button">🪐 Ver Maquete 3D (sem câmera)</button>
+      <div class="mascot-badge">🚀</div>
+      <h1>SpaceChico • AR na Superfície</h1>
+      <p>Coloque o SpaceChico e a nave oficial do jogo direto em uma <strong>superfície plana</strong> (mesa ou chão), toque na nave para vê-lo tentar decolar e tire fotos!</p>
+      <button class="primary-start-btn" id="btnStartCamAr" type="button">📷 Abrir Câmera na Superfície</button>
+      <button class="secondary-start-btn" id="btnStartXrSlam" type="button" style="display:none;">📍 ARCore 6DoF (Andar em volta)</button>
+      <button class="secondary-start-btn" id="btnStart3D" type="button">🌈 Ver em 3D (sem câmera)</button>
     </div>
 
-    <!-- Clean Minimal Top Bar -->
+    <!-- Minimal Top Bar -->
     <header class="top-bar" id="topBar">
       <div class="top-group">
         <button class="chip-btn" id="btnMove" style="display:none;">📍 Mover</button>
-        <button class="chip-btn active" id="btnToggleBase">🌕 Base</button>
         <button class="chip-btn" id="btnScale">🔍 1x</button>
       </div>
 
@@ -433,34 +390,35 @@
       </div>
     </header>
 
-    <!-- Placement Prompt -->
+    <!-- Flat Surface Placement Guide -->
     <div id="placeBanner">
-      <strong id="placeTitle">Aponte para a sua mesa</strong>
-      <span id="placeDesc">Mire o círculo branco onde quer apoiar a maquete e toque na tela!</span>
+      <strong id="placeTitle">Aponte para uma superfície plana</strong>
+      <span id="placeDesc">Mire o anel colorido em uma mesa ou chão plano e toque na tela para apoiar o cenário!</span>
     </div>
 
-    <!-- Bottom Pose Strip + Camera Shutter -->
+    <!-- Bottom Pose Strip + Shutter -->
     <div class="bottom-bar" id="bottomBar">
       <div class="status-toast hidden" id="toast"></div>
 
       <div class="controls-row" id="controlsRow" style="display:none;">
         <div class="pose-strip">
           <button class="pose-btn active" data-pose="wave" type="button">👋 Oi</button>
-          <button class="pose-btn" data-pose="ship" type="button">🚀 Nave</button>
+          <button class="pose-btn" data-pose="ship_story" type="button">🚀 Nave</button>
+          <button class="pose-btn" data-pose="party" type="button">🎉 Festa</button>
           <button class="pose-btn" data-pose="hero" type="button">🦸 Herói</button>
-          <button class="pose-btn" data-pose="sleep" type="button">😴 Soneca</button>
           <button class="pose-btn" data-pose="pet" type="button">🥰 Carinho</button>
+          <button class="pose-btn" data-pose="sleep" type="button">😴 Soneca</button>
         </div>
-        <button class="shutter-btn" id="btnShutter" title="Tirar foto na mesa" aria-label="Tirar foto">📸</button>
+        <button class="shutter-btn" id="btnShutter" title="Tirar foto na superfície" aria-label="Tirar foto">📸</button>
       </div>
     </div>
 
-    <!-- Captured AR Photo Modal -->
+    <!-- Photo Modal -->
     <div class="modal-backdrop" id="photoModal">
       <div class="modal-card">
         <button class="close-btn" id="closePhotoBtn">×</button>
         <h3>Foto com o SpaceChico! 📸</h3>
-        <img id="photoPreviewImg" alt="Foto AR do SpaceChico na mesa" />
+        <img id="photoPreviewImg" alt="Foto AR do SpaceChico" />
         <div class="modal-actions">
           <button class="modal-btn" id="sharePhotoBtn" type="button">Compartilhar</button>
           <button class="modal-btn primary" id="savePhotoBtn" type="button">Salvar Foto</button>
@@ -495,9 +453,9 @@
     });
 
     // =========================================================================
-    // 1. GENTLE CUTE SOUND EFFECTS (Engine Crank, Sputter, Sigh, Purr, Shutter)
+    // 1. EXPRESSIVE CARTOON SOUND EFFECTS
     // =========================================================================
-    class CuteAudio {
+    class GameAudio {
       constructor() { this.ctx = null; this.enabled = false; }
       unlock() {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -510,7 +468,7 @@
         b.classList.add("active");
       }
       toggle() {
-        if (!this.ctx) { this.unlock(); this.note(587, 784, 0.1); return; }
+        if (!this.ctx) { this.unlock(); this.note(587, 880, 0.1); return; }
         this.enabled = !this.enabled;
         const b = document.getElementById("btnSound");
         b.textContent = this.enabled ? "🔊" : "🔇";
@@ -531,30 +489,25 @@
         o.start(t);
         o.stop(t + dur + 0.02);
       }
-      hop() { this.note(340, 560, 0.11, "sine", 0.055); }
-      hatch(open = true) { this.note(open ? 320 : 540, open ? 580 : 280, 0.16, "triangle", 0.05); }
-      crank() {
-        // Cute starter motor sputter: vrum-vrum-vrum
-        [0, 140, 280].forEach((ms, i) => {
-          setTimeout(() => this.note(95 + i * 18, 155, 0.11, "sawtooth", 0.045), ms);
+      hop() { this.note(360, 620, 0.11, "sine", 0.055); }
+      boing() { this.note(260, 740, 0.19, "triangle", 0.06); }
+      hatch(open = true) { this.note(open ? 320 : 620, open ? 640 : 280, 0.16, "triangle", 0.05); }
+      crank(pitch = 1) {
+        [0, 130, 260].forEach((ms, i) => {
+          setTimeout(() => this.note((95 + i * 20) * pitch, 175 * pitch, 0.11, "sawtooth", 0.045), ms);
         });
       }
-      stallPop() {
-        this.note(210, 52, 0.28, "triangle", 0.09);
-      }
-      sigh() {
-        this.note(420, 250, 0.42, "sine", 0.05);
-      }
-      purr() {
-        [523, 659, 784].forEach((f, i) => setTimeout(() => this.note(f, f * 1.05, 0.13, "sine", 0.05), i * 65));
-      }
-      pew() { this.note(980, 280, 0.15, "triangle", 0.055); }
+      stallPop() { this.note(240, 48, 0.32, "triangle", 0.095); }
+      sigh() { this.note(440, 230, 0.45, "sine", 0.05); }
+      purr() { [523, 659, 784].forEach((f, i) => setTimeout(() => this.note(f, f * 1.06, 0.13, "sine", 0.05), i * 65)); }
+      partyFanfare() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.note(f, f * 1.05, 0.16, "triangle", 0.055), i * 70)); }
+      pew() { this.note(1080, 290, 0.16, "triangle", 0.055); }
       shutter() { this.note(1200, 400, 0.06, "square", 0.04); }
     }
-    const sfx = new CuteAudio();
+    const sfx = new GameAudio();
 
     // =========================================================================
-    // 2. CLEAN MATTE PBR RENDERER WITH REAL SOFT TABLE SHADOWS (NO BLINDING BLOOM!)
+    // 2. THREE.JS RENDERER (VIBRANT COLORS + REAL FLAT-SURFACE SHADOWS)
     // =========================================================================
     const container = document.getElementById("scene-container");
     const camVideo = document.getElementById("camVideo");
@@ -566,7 +519,7 @@
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
-      preserveDrawingBuffer: true, // Enables crisp real AR photo capture!
+      preserveDrawingBuffer: true,
       powerPreference: "high-performance"
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -574,348 +527,523 @@
     renderer.xr.enabled = true;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const studioBg = new THREE.Color(0x1b1830);
-    scene.background = studioBg;
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.04, 40);
-    camera.position.set(0, 2.0, 4.3);
+    // Rich Pastel Twilight-Swamp Backdrop for Non-Camera 3D Studio Preview (matching the screenshot sky!)
+    function makeSkyBackdropTexture() {
+      const c = document.createElement("canvas");
+      c.width = 16; c.height = 512;
+      const g = c.getContext("2d");
+      const grad = g.createLinearGradient(0, 0, 0, 512);
+      grad.addColorStop(0.0, "#6848a8");
+      grad.addColorStop(0.38, "#9072d0");
+      grad.addColorStop(0.72, "#7ecbd8");
+      grad.addColorStop(1.0, "#352862");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 16, 512);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    const studioSkyTex = makeSkyBackdropTexture();
+    scene.background = studioSkyTex;
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.04, 45);
+    camera.position.set(-0.15, 2.15, 4.95);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 0.55, 0);
+    controls.target.set(-0.32, 0.58, 0);
     controls.enableDamping = true;
-    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.maxPolarAngle = Math.PI * 0.485;
     controls.minDistance = 1.6;
-    controls.maxDistance = 7.5;
+    controls.maxDistance = 8.5;
     controls.enabled = false;
 
-    // Natural Soft Studio / Daylight Illumination (makes model look like a real physical vinyl toy!)
-    const hemiLight = new THREE.HemisphereLight(0xf6f4ff, 0x8d82b8, 1.55);
-    scene.add(hemiLight);
+    // Colorful 3-Point Game Lighting
+    scene.add(new THREE.HemisphereLight(0xfef9ff, 0x6f55b8, 1.45));
 
-    const sunLight = new THREE.DirectionalLight(0xfffaf0, 1.55);
-    sunLight.position.set(2.2, 4.8, 2.6);
+    const sunLight = new THREE.DirectionalLight(0xfff6e8, 1.75);
+    sunLight.position.set(2.5, 5.2, 3.2);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.set(1024, 1024);
     sunLight.shadow.camera.near = 0.5;
-    sunLight.shadow.camera.far = 14;
-    const d = 3.2;
+    sunLight.shadow.camera.far = 16;
+    const d = 3.5;
     sunLight.shadow.camera.left = -d;
     sunLight.shadow.camera.right = d;
     sunLight.shadow.camera.top = d;
     sunLight.shadow.camera.bottom = -d;
-    sunLight.shadow.bias = -0.0008;
+    sunLight.shadow.bias = -0.0007;
     scene.add(sunLight);
 
-    // Clean Subtle White/Lavender Placement Reticle
+    const rimCyan = new THREE.DirectionalLight(0x5ff6ff, 0.75);
+    rimCyan.position.set(-3.0, 2.2, -2.5);
+    scene.add(rimCyan);
+
+    // Colorful Flat-Surface Placement Reticle
     const reticle = new THREE.Group();
     reticle.visible = false;
     scene.add(reticle);
-    reticle.add(
-      new THREE.Mesh(
-        new THREE.RingGeometry(0.11, 0.135, 48).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
-      ),
-      new THREE.Mesh(
-        new THREE.CircleGeometry(0.11, 36).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0x8b6eff, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
-      )
+    const retOuter = new THREE.Mesh(
+      new THREE.RingGeometry(0.13, 0.165, 48).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x24f2ff, side: THREE.DoubleSide })
     );
+    const retInner = new THREE.Mesh(
+      new THREE.CircleGeometry(0.125, 36).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x8452ff, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+    );
+    reticle.add(retOuter, retInner);
 
     // =========================================================================
-    // 3. DIORAMA STAGE ROOT (Anchored onto Your Real Table Surface!)
+    // 3. FLAT SURFACE DIORAMA STAGE (y = 0 sits flush on any flat table/floor!)
     // =========================================================================
     const stageRoot = new THREE.Group();
     stageRoot.visible = false;
     scene.add(stageRoot);
     sunLight.target = stageRoot;
 
-    // Invisible Real-Table Shadow Catcher (Casts dark soft contact shadow directly onto your real wooden desk!)
-    const tableShadowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(8, 8).rotateX(-Math.PI / 2),
-      new THREE.ShadowMaterial({ opacity: 0.34 })
+    // Real Flat-Surface Shadow Catcher at y = 0
+    const shadowCatcher = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 10).rotateX(-Math.PI / 2),
+      new THREE.ShadowMaterial({ opacity: 0.36 })
     );
-    tableShadowPlane.position.y = 0.001;
-    tableShadowPlane.receiveShadow = true;
-    stageRoot.add(tableShadowPlane);
+    shadowCatcher.position.y = 0.001;
+    shadowCatcher.receiveShadow = true;
+    stageRoot.add(shadowCatcher);
 
-    // Toggleable Matte Collectible Lunar Island Disc
-    const lunarBaseGroup = new THREE.Group();
-    stageRoot.add(lunarBaseGroup);
-
-    const moonSoilMat = new THREE.MeshStandardMaterial({
-      color: 0xc8c2dc,
-      roughness: 0.88,
-      metalness: 0.02
-    });
-    const moonRimMat = new THREE.MeshStandardMaterial({
-      color: 0xa99fc8,
-      roughness: 0.85,
-      metalness: 0.04
-    });
-
-    const islandDisc = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.15, 0.11, 56), moonSoilMat);
-    islandDisc.position.y = -0.055;
-    islandDisc.receiveShadow = true;
-    lunarBaseGroup.add(islandDisc);
-
-    // Cute sculpted mini-craters on the lunar island
-    function addMiniCrater(x, z, r) {
-      const c = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.24, 10, 28).rotateX(Math.PI / 2), moonRimMat);
-      c.position.set(x, 0.005, z);
-      c.scale.z = 0.45;
-      c.receiveShadow = true;
-      lunarBaseGroup.add(c);
-    }
-    addMiniCrater(-0.35, 1.25, 0.24);
-    addMiniCrater(1.38, 0.15, 0.19);
-    addMiniCrater(-1.45, 0.65, 0.21);
+    // Subtle Studio Floor Reference (ONLY visible in non-camera 3D preview mode!)
+    const studioFloorPad = new THREE.Mesh(
+      new THREE.CircleGeometry(2.6, 56).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x453278, roughness: 0.85, transparent: true, opacity: 0.55 })
+    );
+    studioFloorPad.position.y = -0.002;
+    studioFloorPad.receiveShadow = true;
+    studioFloorPad.visible = false;
+    stageRoot.add(studioFloorPad);
 
     // =========================================================================
-    // 4. SPACECHICO'S 3D SPACESHIP (Articulated Canopy Hatch + Cockpit + Exhaust!)
+    // 4. OFFICIAL SPACECHICO 3D GAME SPACESHIP (1:1 FROM YOUR SCREENSHOT!)
     // =========================================================================
-    const SHIP_REST_POS = new THREE.Vector3(-0.88, 0.0, -0.28);
-    const SHIP_REST_YAW = 0.46;
+    const SHIP_POS = new THREE.Vector3(-0.48, 0.0, -0.22);
+    const SHIP_YAW = -1.06; // Nose pointing front-left, turbine rear-right, just like the screenshot!
+    const SHIP_SCALE = 1.34;
 
     const shipGroup = new THREE.Group();
-    shipGroup.position.copy(SHIP_REST_POS);
-    shipGroup.rotation.y = SHIP_REST_YAW;
+    shipGroup.position.copy(SHIP_POS);
+    shipGroup.rotation.y = SHIP_YAW;
+    shipGroup.scale.setScalar(SHIP_SCALE);
     stageRoot.add(shipGroup);
 
-    const shipHullWhite = new THREE.MeshStandardMaterial({ color: 0xf4f3fa, roughness: 0.48, metalness: 0.08 });
-    const shipPurpleMat = new THREE.MeshStandardMaterial({ color: 0x7c59d6, roughness: 0.46, metalness: 0.10 });
-    const shipLavMat = new THREE.MeshStandardMaterial({ color: 0xb7a4f0, roughness: 0.52, metalness: 0.06 });
-    const shipDarkMat = new THREE.MeshStandardMaterial({ color: 0x241e38, roughness: 0.7, metalness: 0.2 });
-
-    // Main rounded retro space pod hull
-    const hullBody = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.50, 0.42, 36), shipHullWhite);
-    hullBody.position.y = 0.36;
-    hullBody.castShadow = true;
-    hullBody.receiveShadow = true;
-    shipGroup.add(hullBody);
-
-    const hullBottom = new THREE.Mesh(new THREE.SphereGeometry(0.50, 32, 16, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), shipPurpleMat);
-    hullBottom.scale.y = 0.36;
-    hullBottom.position.y = 0.16;
-    hullBottom.castShadow = true;
-    shipGroup.add(hullBottom);
-
-    // Equatorial purple saucer bumper ring + cute rivets
-    const saucerRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.095, 16, 44).rotateX(Math.PI / 2), shipPurpleMat);
-    saucerRing.position.y = 0.36;
-    saucerRing.castShadow = true;
-    saucerRing.receiveShadow = true;
-    shipGroup.add(saucerRing);
-
-    const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.045, 12, 40).rotateX(Math.PI / 2), shipLavMat);
-    collarRing.position.y = 0.57;
-    shipGroup.add(collarRing);
-
-    // 3 Cute Tripod Landing Legs with round pads resting on y = 0
-    for (let i = 0; i < 3; i++) {
-      const ang = (i / 3) * Math.PI * 2 + 0.52;
-      const legGroup = new THREE.Group();
-      legGroup.rotation.y = ang;
-      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.28, 10), shipDarkMat);
-      strut.position.set(0, 0.13, 0.52);
-      strut.rotation.x = -0.42;
-      strut.castShadow = true;
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 0.04, 16), shipLavMat);
-      pad.position.set(0, 0.02, 0.58);
-      pad.castShadow = true;
-      legGroup.add(strut, pad);
-      shipGroup.add(legGroup);
-    }
-
-    // Cockpit Interior Seat + Dashboard Warning Light
-    const cockpitTub = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.42, 0.22, 28), shipDarkMat);
-    cockpitTub.position.y = 0.48;
-    shipGroup.add(cockpitTub);
-
-    const dashLightMat = new THREE.MeshStandardMaterial({
-      color: 0x4ce0d2,
-      emissive: new THREE.Color(0x4ce0d2),
-      emissiveIntensity: 0.4
+    // Palette straight from prop_crashed_ship.png & intro_ship_sprite.png!
+    const matShipWhite = new THREE.MeshStandardMaterial({ color: 0xf4effe, roughness: 0.36, metalness: 0.08 });
+    const matShipLav = new THREE.MeshStandardMaterial({ color: 0xcdc0f2, roughness: 0.44, metalness: 0.1 });
+    const matShipPurple = new THREE.MeshStandardMaterial({ color: 0x7643cb, roughness: 0.38, metalness: 0.12 });
+    const matShipDarkPurple = new THREE.MeshStandardMaterial({ color: 0x3b1f6b, roughness: 0.55, metalness: 0.18 });
+    const matShipInk = new THREE.MeshBasicMaterial({ color: 0x261647, side: THREE.BackSide });
+    const matShipCyan = new THREE.MeshStandardMaterial({
+      color: 0x2ff6ff, emissive: new THREE.Color(0x1ee6ff), emissiveIntensity: 0.85, roughness: 0.2
     });
-    const dashConsole = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.12), shipLavMat);
-    dashConsole.position.set(0, 0.58, 0.36);
-    dashConsole.rotation.x = -0.35;
-    const dashLamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 12), dashLightMat);
-    dashLamp.position.set(0, 0.64, 0.35);
-    shipGroup.add(dashConsole, dashLamp);
+    const matShipMetal = new THREE.MeshStandardMaterial({ color: 0x7a7b98, roughness: 0.38, metalness: 0.55 });
+    const matShipSeat = new THREE.MeshStandardMaterial({ color: 0x74768a, roughness: 0.72, metalness: 0.1 });
+    const matVentDark = new THREE.MeshStandardMaterial({ color: 0x231b38, roughness: 0.8 });
+    const matJoystickKnob = new THREE.MeshStandardMaterial({ color: 0xe85a6b, roughness: 0.35 });
 
-    // Rear Engine Thruster Nozzle & Cute Side Fins
-    const thrusterBell = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.24, 20, 1, true), shipDarkMat);
-    thrusterBell.rotation.x = -Math.PI / 2;
-    thrusterBell.position.set(0, 0.35, -0.76);
-    shipGroup.add(thrusterBell);
-
-    for (const side of [-1, 1]) {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.32), shipPurpleMat);
-      fin.position.set(side * 0.62, 0.42, -0.22);
-      fin.rotation.z = side * -0.25;
-      fin.castShadow = true;
-      shipGroup.add(fin);
+    // Helper to add crisp toon ink silhouette shell!
+    function addInkOutline(mesh, scale = 1.032) {
+      const out = new THREE.Mesh(mesh.geometry, matShipInk);
+      out.scale.setScalar(scale);
+      mesh.add(out);
     }
 
-    // Articulated Hinged Glass Canopy Hatch (swings open at the back!)
+    // Sub-group that can tilt/bounce/lift independently from landing shadows if needed
+    const shipBody = new THREE.Group();
+    shipGroup.add(shipBody);
+
+    // 4A. Smooth Teardrop Shuttle Fuselage (LatheGeometry rotated along +Z nose!)
+    const hullPts = [];
+    const N_HULL = 26;
+    for (let i = 0; i <= N_HULL; i++) {
+      const u = i / N_HULL; // 0 = rear turbine (-1.05), 1 = front nose (+1.18)
+      const z = THREE.MathUtils.lerp(-1.02, 1.18, u);
+      // Teardrop curve: blunt rounded nose at u=1, plump around cockpit u=0.45, tapering to rear at u=0
+      const r = 0.52 * Math.sin(Math.pow(u, 0.72) * Math.PI * 0.92 + 0.22);
+      hullPts.push(new THREE.Vector2(Math.max(0.001, r), z));
+    }
+    // Main white fuselage (from rear to nose seam)
+    const fuselageGeo = new THREE.LatheGeometry(hullPts.slice(0, 22), 36);
+    fuselageGeo.rotateX(Math.PI / 2);
+    const fuselage = new THREE.Mesh(fuselageGeo, matShipWhite);
+    fuselage.position.y = 0.44;
+    fuselage.scale.set(1.06, 0.86, 1.0);
+    fuselage.castShadow = true;
+    fuselage.receiveShadow = true;
+    addInkOutline(fuselage, 1.026);
+    shipBody.add(fuselage);
+
+    // Vibrant Purple Nose Cone (front cap segment!)
+    const nosePts = hullPts.slice(20);
+    const noseGeo = new THREE.LatheGeometry(nosePts, 36);
+    noseGeo.rotateX(Math.PI / 2);
+    const noseCone = new THREE.Mesh(noseGeo, matShipPurple);
+    noseCone.position.y = 0.44;
+    noseCone.scale.set(1.07, 0.87, 1.0);
+    noseCone.castShadow = true;
+    addInkOutline(noseCone, 1.03);
+    shipBody.add(noseCone);
+
+    // Purple Belly Skids / Underbody Bumper
+    const bellySkid = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.17, 1.45, 8, 20).rotateX(Math.PI / 2),
+      matShipPurple
+    );
+    bellySkid.position.set(0, 0.14, 0.05);
+    bellySkid.scale.set(1.55, 0.58, 1.0);
+    bellySkid.castShadow = true;
+    shipBody.add(bellySkid);
+
+    // 4B. Swept Delta Wings (Left & Right) with Purple Border + Inlaid Cyan Tech Panels!
+    function buildWing(side) {
+      const wingGrp = new THREE.Group();
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0.36);
+      shape.lineTo(side * 0.72, -0.02);
+      shape.quadraticCurveTo(side * 0.78, -0.20, side * 0.64, -0.26);
+      shape.lineTo(0, -0.34);
+      shape.closePath();
+
+      const wingGeo = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.075,
+        bevelEnabled: true,
+        bevelThickness: 0.028,
+        bevelSize: 0.032,
+        bevelSegments: 3
+      });
+      wingGeo.rotateX(Math.PI / 2);
+
+      // Bold purple wing rim/base
+      const wingRim = new THREE.Mesh(wingGeo, matShipPurple);
+      wingRim.castShadow = true;
+      wingRim.receiveShadow = true;
+      addInkOutline(wingRim, 1.035);
+      wingGrp.add(wingRim);
+
+      // White inner upper airfoil plate
+      const wingTop = new THREE.Mesh(wingGeo, matShipWhite);
+      wingTop.scale.set(0.87, 0.82, 0.80);
+      wingTop.position.set(side * 0.02, 0.024, 0);
+      wingTop.castShadow = true;
+      wingGrp.add(wingTop);
+
+      // Inlaid cyan glowing wing tech panel (exact match to screenshot!)
+      const stripBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.026, 0.11), matShipDarkPurple);
+      stripBox.position.set(side * 0.42, 0.035, -0.08);
+      stripBox.rotation.y = side * -0.42;
+      const stripGlow = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.028, 0.055), matShipCyan);
+      stripGlow.position.copy(stripBox.position);
+      stripGlow.position.y += 0.004;
+      stripGlow.rotation.copy(stripBox.rotation);
+      wingGrp.add(stripBox, stripGlow);
+
+      wingGrp.position.set(side * 0.36, 0.34, -0.14);
+      wingGrp.rotation.z = side * -0.10;
+      shipBody.add(wingGrp);
+    }
+    buildWing(-1);
+    buildWing(1);
+
+    // 4C. Side Fuselage Vents & Glowing Cyan Indicator Strips
+    const shipCyanPanels = [];
+    for (const side of [-1, 1]) {
+      // Front cheek air intake grille
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.22), matVentDark);
+      vent.position.set(side * 0.44, 0.35, 0.48);
+      vent.rotation.y = side * 0.46;
+      const ventFrame = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.16, 0.25), matShipPurple);
+      ventFrame.position.set(side * 0.425, 0.35, 0.48);
+      ventFrame.rotation.y = side * 0.46;
+      shipBody.add(ventFrame, vent);
+
+      // Glowing cyan indicator bars along both fuselage flanks
+      const barPositions = [
+        [side * 0.49, 0.25, 0.42, 0.14, 0.038, 0.35],
+        [side * 0.54, 0.44, 0.02, 0.18, 0.042, 0.05],
+        [side * 0.53, 0.44, -0.22, 0.14, 0.045, -0.1],
+        [side * 0.47, 0.54, -0.45, 0.13, 0.035, -0.22]
+      ];
+      for (const [bx, by, bz, len, h, ry] of barPositions) {
+        const barMat = matShipCyan.clone();
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.04, h, len), barMat);
+        bar.position.set(bx, by, bz);
+        bar.rotation.y = side * ry;
+        shipBody.add(bar);
+        shipCyanPanels.push(barMat);
+      }
+    }
+
+    // 4D. Recessed Cockpit + Purple Collar + Grey Seat + Console + Animated Red Joysticks!
+    const cockpitCollar = new THREE.Mesh(
+      new THREE.TorusGeometry(0.36, 0.055, 14, 42).rotateX(Math.PI / 2),
+      matShipPurple
+    );
+    cockpitCollar.position.set(0, 0.72, 0.12);
+    cockpitCollar.scale.set(0.95, 1.0, 1.32);
+    cockpitCollar.rotation.x = 0.08;
+    addInkOutline(cockpitCollar, 1.04);
+    shipBody.add(cockpitCollar);
+
+    const cockpitWell = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.33, 0.29, 0.26, 28),
+      matVentDark
+    );
+    cockpitWell.position.set(0, 0.59, 0.12);
+    cockpitWell.scale.set(0.92, 1.0, 1.25);
+    shipBody.add(cockpitWell);
+
+    // Pilot Seat + Backrest + Headrest
+    const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.08, 0.26), matShipSeat);
+    seatBase.position.set(0, 0.56, 0.04);
+    const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.08), matShipSeat);
+    seatBack.position.set(0, 0.69, -0.09);
+    seatBack.rotation.x = -0.14;
+    const seatHeadrest = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.07), matShipLav);
+    seatHeadrest.position.set(0, 0.85, -0.12);
+    shipBody.add(seatBase, seatBack, seatHeadrest);
+
+    // Dashboard Console + Warning Light + Two Animated Red-Tipped Joysticks!
+    const dashBoard = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.14), matShipLav);
+    dashBoard.position.set(0, 0.64, 0.36);
+    dashBoard.rotation.x = -0.35;
+    shipBody.add(dashBoard);
+
+    const dashAlarmMat = new THREE.MeshStandardMaterial({
+      color: 0x24f2ff, emissive: new THREE.Color(0x24f2ff), emissiveIntensity: 0.9
+    });
+    const dashAlarmLamp = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), dashAlarmMat);
+    dashAlarmLamp.position.set(0, 0.71, 0.36);
+    shipBody.add(dashAlarmLamp);
+
+    const joystickLeft = new THREE.Group();
+    const joystickRight = new THREE.Group();
+    for (const [jg, jx] of [[joystickLeft, -0.11], [joystickRight, 0.11]]) {
+      jg.position.set(jx, 0.67, 0.26);
+      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.11, 8), matShipMetal);
+      stick.position.y = 0.055;
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), matJoystickKnob);
+      knob.position.y = 0.115;
+      jg.add(stick, knob);
+      shipBody.add(jg);
+    }
+
+    // 4E. Articulated Glass Canopy Bubble Dome (Hinged on far rim -X so it swings UP & CLEAR!)
     const hatchPivot = new THREE.Group();
-    hatchPivot.position.set(0, 0.57, -0.52);
-    shipGroup.add(hatchPivot);
+    hatchPivot.position.set(-0.34, 0.74, 0.12);
+    shipBody.add(hatchPivot);
+
+    const canopyFrame = new THREE.Mesh(
+      new THREE.TorusGeometry(0.37, 0.034, 12, 42).rotateX(Math.PI / 2),
+      matShipPurple
+    );
+    canopyFrame.position.set(0.34, 0, 0);
+    canopyFrame.scale.set(0.95, 1.0, 1.32);
 
     const canopyGlass = new THREE.Mesh(
-      new THREE.SphereGeometry(0.55, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.48),
+      new THREE.SphereGeometry(0.365, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.5),
       new THREE.MeshStandardMaterial({
-        color: 0xdff6ff,
-        roughness: 0.08,
+        color: 0xaef6ff,
+        roughness: 0.06,
         metalness: 0.05,
         transparent: true,
         opacity: 0.34,
+        depthWrite: false,
         side: THREE.DoubleSide
       })
     );
-    canopyGlass.position.set(0, 0, 0.52);
-    hatchPivot.add(canopyGlass);
+    canopyGlass.position.set(0.34, 0, 0);
+    canopyGlass.scale.set(0.96, 1.48, 1.32); // Comfortable room above Chico's helmet & cat ears!
+    canopyGlass.renderOrder = 11;
+    hatchPivot.add(canopyFrame, canopyGlass);
 
-    const canopyHandle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.08), shipPurpleMat);
-    canopyHandle.position.set(0, 0.05, 1.05);
-    hatchPivot.add(canopyHandle);
-
-    // =========================================================================
-    // 5. LUNAR FLAG & SPLITTABLE CRYSTAL MOON ROCK (Clean Props!)
-    // =========================================================================
-    // A. Space Flag
-    const flagGroup = new THREE.Group();
-    flagGroup.position.set(1.18, 0, -0.36);
-    flagGroup.rotation.y = -0.35;
-    lunarBaseGroup.add(flagGroup);
-
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.18, 12), shipHullWhite);
-    pole.position.y = 0.59;
-    pole.castShadow = true;
-    const poleBase = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.06, 16), shipPurpleMat);
-    poleBase.position.y = 0.03;
-    const flagBanner = new THREE.Mesh(
-      new THREE.BoxGeometry(0.46, 0.28, 0.02),
-      new THREE.MeshStandardMaterial({ color: 0x7c59d6, roughness: 0.6 })
-    );
-    flagBanner.position.set(0.24, 1.0, 0);
-    flagBanner.castShadow = true;
-    const flagStar = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.065, 0),
-      new THREE.MeshStandardMaterial({ color: 0xffe066, roughness: 0.35 })
-    );
-    flagStar.position.set(0.24, 1.0, 0.02);
-    flagGroup.add(pole, poleBase, flagBanner, flagStar);
-
-    // B. Interactive Moon Rock (splits open to reveal a pastel crystal!)
-    const rockGroup = new THREE.Group();
-    rockGroup.position.set(1.02, 0, 0.68);
-    lunarBaseGroup.add(rockGroup);
-
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x968cb4, roughness: 0.88 });
-    const rockLeft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), rockMat);
-    rockLeft.position.set(-0.08, 0.16, 0);
-    rockLeft.scale.set(0.85, 0.9, 1.0);
-    rockLeft.castShadow = true;
-
-    const rockRight = new THREE.Mesh(new THREE.DodecahedronGeometry(0.20, 0), rockMat);
-    rockRight.position.set(0.09, 0.15, 0.02);
-    rockRight.scale.set(0.85, 0.85, 0.95);
-    rockRight.castShadow = true;
-
-    const innerCrystal = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.12, 0),
-      new THREE.MeshStandardMaterial({
-        color: 0x4ce0d2,
-        emissive: new THREE.Color(0x28b8aa),
-        emissiveIntensity: 0.35,
-        roughness: 0.2
-      })
-    );
-    innerCrystal.position.set(0, 0.14, 0);
-    innerCrystal.scale.setScalar(0.01);
-    rockGroup.add(rockLeft, rockRight, innerCrystal);
-
-    // Matte Cartoon Smoke Puffs Pool (for the broken spaceship exhaust!)
-    const smokePuffs = [];
-    const smokeGeo = new THREE.SphereGeometry(0.11, 14, 14);
-    function spawnSmokePuff(localPos, vel, dark = false, scale = 1.0) {
-      const m = new THREE.Mesh(
-        smokeGeo,
-        new THREE.MeshStandardMaterial({
-          color: dark ? 0x6e6a7c : 0xeae8f2,
-          roughness: 0.95,
-          transparent: true,
-          opacity: 0.9
-        })
-      );
-      m.position.copy(localPos);
-      m.scale.setScalar(0.35 * scale);
-      stageRoot.add(m);
-      smokePuffs.push({ mesh: m, vel: vel.clone(), age: 0, maxAge: 1.35, targetScale: 1.35 * scale });
+    // 4F. Twin Top Exhaust Pipes + Curved Springy Antenna + Spinning Rear Turbine + Toon Flames!
+    const topChimneyPositions = [[-0.09, 0.75, -0.52], [0.09, 0.73, -0.56]];
+    for (const [cx, cy, cz] of topChimneyPositions) {
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.22, 14), matShipMetal);
+      pipe.position.set(cx, cy, cz);
+      pipe.rotation.x = -0.35;
+      pipe.rotation.z = cx < 0 ? 0.12 : -0.12;
+      pipe.castShadow = true;
+      const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.03, 12), matVentDark);
+      bore.position.y = 0.105;
+      pipe.add(bore);
+      shipBody.add(pipe);
     }
 
-    // Short Clean Laser Ray (for tapping the Moon Rock)
+    // Curved Springy Antenna behind cockpit!
+    const antennaPivot = new THREE.Group();
+    antennaPivot.position.set(-0.08, 0.79, -0.36);
+    shipBody.add(antennaPivot);
+
+    const antCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(-0.02, 0.09, -0.02),
+      new THREE.Vector3(0.03, 0.16, -0.04),
+      new THREE.Vector3(0, 0.23, -0.05)
+    ]);
+    const antStem = new THREE.Mesh(new THREE.TubeGeometry(antCurve, 12, 0.012, 8, false), matShipMetal);
+    const antBall = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), matShipPurple);
+    antBall.position.set(0, 0.24, -0.05);
+    antennaPivot.add(antStem, antBall);
+
+    // Rear Turbine Ring + Spinning 8-Blade Fan!
+    const turbineHousing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.25, 0.16, 28, 1, false).rotateX(Math.PI / 2),
+      matShipMetal
+    );
+    turbineHousing.position.set(0, 0.44, -0.96);
+    turbineHousing.castShadow = true;
+    const turbineLip = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.035, 12, 32), matShipDarkPurple);
+    turbineLip.position.set(0, 0.44, -1.03);
+    shipBody.add(turbineHousing, turbineLip);
+
+    const turbineFan = new THREE.Group();
+    turbineFan.position.set(0, 0.44, -0.98);
+    shipBody.add(turbineFan);
+    const fanHub = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), matShipPurple);
+    turbineFan.add(fanHub);
+    for (let b = 0; b < 8; b++) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.23, 0.018), matShipLav);
+      const ang = (b / 8) * Math.PI * 2;
+      blade.position.set(Math.cos(ang) * 0.13, Math.sin(ang) * 0.13, 0);
+      blade.rotation.z = ang + 0.35;
+      turbineFan.add(blade);
+    }
+
+    // Vibrant Multi-Layer Toon Rocket Flame (yellow core + orange flame + cyan tips from intro_ship_sprite.png!)
+    const flameGroup = new THREE.Group();
+    flameGroup.position.set(0, 0.44, -1.04);
+    flameGroup.visible = false;
+    shipBody.add(flameGroup);
+
+    const flameCyanOuter = new THREE.Mesh(
+      new THREE.ConeGeometry(0.26, 0.88, 16).rotateX(-Math.PI / 2).translate(0, 0, -0.44),
+      new THREE.MeshBasicMaterial({ color: 0x24f2ff, transparent: true, opacity: 0.72 })
+    );
+    const flameOrange = new THREE.Mesh(
+      new THREE.ConeGeometry(0.21, 0.76, 16).rotateX(-Math.PI / 2).translate(0, 0, -0.38),
+      new THREE.MeshBasicMaterial({ color: 0xff8418, transparent: true, opacity: 0.92 })
+    );
+    const flameYellow = new THREE.Mesh(
+      new THREE.ConeGeometry(0.12, 0.45, 14).rotateX(-Math.PI / 2).translate(0, 0, -0.22),
+      new THREE.MeshBasicMaterial({ color: 0xfff066 })
+    );
+    flameGroup.add(flameCyanOuter, flameOrange, flameYellow);
+
+    // =========================================================================
+    // 5. CARTOON SMOKE / SPARKLES POOL & FLOATING COMIC BUBBLE
+    // =========================================================================
+    const smokePuffs = [];
+    const puffGeo = new THREE.SphereGeometry(0.11, 12, 12);
+    function spawnPuff(localPos, vel, colorHex = 0xe8e5f5, scale = 1.0, life = 1.35) {
+      const m = new THREE.Mesh(
+        puffGeo,
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.92, transparent: true, opacity: 0.92 })
+      );
+      m.position.copy(localPos);
+      m.scale.setScalar(0.32 * scale);
+      stageRoot.add(m);
+      smokePuffs.push({ mesh: m, vel: vel.clone(), age: 0, maxAge: life, targetScale: 1.35 * scale });
+    }
+
     const zapLine = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.014, 0.014, 1, 8).translate(0, 0.5, 0).rotateX(Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x4ce0d2, transparent: true, opacity: 0 })
+      new THREE.CylinderGeometry(0.016, 0.016, 1, 8).translate(0, 0.5, 0).rotateX(Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x24f2ff, transparent: true, opacity: 0 })
     );
     zapLine.visible = false;
     stageRoot.add(zapLine);
 
+    // Floating Comic Thought Bubble ("..." / "!" / "♥" / "Zzz") above Chico!
+    const comicCanvas = document.createElement("canvas");
+    comicCanvas.width = 256; comicCanvas.height = 128;
+    const comicCtx = comicCanvas.getContext("2d");
+    const comicTex = new THREE.CanvasTexture(comicCanvas);
+    comicTex.colorSpace = THREE.SRGBColorSpace;
+    const comicSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: comicTex, transparent: true, depthWrite: false }));
+    comicSprite.scale.set(0.62, 0.31, 1);
+    comicSprite.position.set(0, 1.85, 0);
+    comicSprite.visible = false;
+    stageRoot.add(comicSprite);
+
+    let lastComicText = "";
+    function setComicBubble(text, bg = "#ffffff", fg = "#261647") {
+      if (!text) { comicSprite.visible = false; lastComicText = ""; return; }
+      comicSprite.visible = true;
+      if (text === lastComicText) return;
+      lastComicText = text;
+
+      comicCtx.clearRect(0, 0, 256, 128);
+      comicCtx.fillStyle = bg;
+      comicCtx.strokeStyle = "#261647";
+      comicCtx.lineWidth = 7;
+      comicCtx.beginPath();
+      comicCtx.roundRect(22, 12, 212, 84, 34);
+      comicCtx.fill();
+      comicCtx.stroke();
+      comicCtx.fillStyle = fg;
+      comicCtx.font = "bold 46px system-ui, sans-serif";
+      comicCtx.textAlign = "center";
+      comicCtx.textBaseline = "middle";
+      comicCtx.fillText(text, 128, 56);
+      comicTex.needsUpdate = true;
+    }
+
     // =========================================================================
-    // 6. LOAD EXPRESSIVE SPACECHICO + ADD 3D BROWS & BLUSH CHEEKS!
+    // 6. LOAD EXPRESSIVE SPACECHICO + 3D EYELIDS, HAPPY ARCS, MOUTH & BLUSH!
     // =========================================================================
-    const CHICO_HOME = new THREE.Vector3(0.28, 0.0, 0.32);
-    const CHICO_SIT_SPOT = new THREE.Vector3(-0.22, 0.0, 0.54);
+    const CHICO_HOME = new THREE.Vector3(1.14, 0.0, 0.46); // Standing right by the ship's rear-right wing just like screenshot!
+    const CHICO_SIT_SPOT = new THREE.Vector3(1.02, 0.0, 0.88);
 
     const chicoAnchor = new THREE.Group();
     chicoAnchor.position.copy(CHICO_HOME);
     stageRoot.add(chicoAnchor);
 
     const joints = {};
-    let leftBrow = null;
-    let rightBrow = null;
-    let leftBlush = null;
-    let rightBlush = null;
+    let leftBrow = null, rightBrow = null;
+    let leftBlush = null, rightBlush = null;
+    let leftHappyArc = null, rightHappyArc = null;
+    let openMouth = null;
     let chicoLoaded = false;
 
     new GLTFLoader().load("./SpaceChico_Animated.glb", (gltf) => {
       const model = gltf.scene;
       const rootNode = model.getObjectByName("SpaceChico_Root") || model;
-      rootNode.scale.setScalar(0.86);
-      // Feet at y = 0 when Float_Body.y = 0!
+      rootNode.scale.setScalar(0.88);
       model.position.set(0, 0, 0);
 
       model.traverse((c) => {
         if (!c.isMesh) return;
-        // Hide old volumetric neon aura shells for a crisp, matte vinyl-toy finish!
-        if (c.name.includes("Halo") || c.name.includes("Aura")) {
-          c.visible = false;
+        if (c.name.includes("Halo") || c.name.includes("Aura")) { c.visible = false; return; }
+
+        if (c.name.includes("HelmetGlass")) {
+          c.material.transparent = true;
+          c.material.opacity = 0.22;
+          c.material.depthWrite = false; // Essential from chico_threejs.html so face inside helmet is crystal clear!
+          c.material.roughness = 0.06;
+          c.renderOrder = 10;
+          c.castShadow = false;
           return;
         }
-        c.castShadow = !c.name.includes("HelmetGlass");
-        c.receiveShadow = true;
 
+        c.castShadow = true;
+        c.receiveShadow = true;
         const m = c.material;
         if (!m) return;
-        if (m.name === "Mat_CyanGlow") {
-          m.emissiveIntensity = 0.45;
-        } else if (m.name === "Mat_EyeYellow") {
-          m.emissiveIntensity = 0.28;
-        } else if (m.name === "Mat_PureWhiteEmissive") {
-          m.emissiveIntensity = 0.6;
-        } else if (m.name === "Mat_Glass") {
-          m.opacity = 0.18;
-          m.roughness = 0.08;
-        } else if (m.emissive) {
-          m.emissiveIntensity = 0.06; // Natural matte surface shading!
-        }
+        if (m.name === "Mat_CyanGlow") m.emissiveIntensity = 0.75;
+        else if (m.name === "Mat_EyeYellow") m.emissiveIntensity = 0.35;
+        else if (m.name === "Mat_PureWhiteEmissive") m.emissiveIntensity = 0.7;
+        else if (m.emissive) m.emissiveIntensity = 0.1;
       });
 
       chicoAnchor.add(model);
@@ -932,74 +1060,82 @@
         if (joints[nm]) joints[nm].userData.restPos = joints[nm].position.clone();
       }
 
-      // Add Expressive 3D Cat Brows / Upper Eyelids + Soft Pastel Blush Cheeks onto Head_Group!
       if (joints.Head_Group) {
-        const browMat = new THREE.MeshStandardMaterial({ color: 0x161322, roughness: 0.85 });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x181326, roughness: 0.8 });
+
+        // 1. Expressive Brows / Droopy Bored Eyelids
         const browGeo = new THREE.BoxGeometry(0.175, 0.036, 0.075);
-        leftBrow = new THREE.Mesh(browGeo, browMat);
-        rightBrow = new THREE.Mesh(browGeo, browMat);
-        leftBrow.position.set(-0.148, 0.405, 0.320);
+        leftBrow = new THREE.Mesh(browGeo, darkMat);
+        rightBrow = new THREE.Mesh(browGeo, darkMat);
+        leftBrow.position.set(-0.148, 0.405, 0.322);
         leftBrow.rotation.y = -0.24;
-        rightBrow.position.set(0.148, 0.405, 0.320);
+        rightBrow.position.set(0.148, 0.405, 0.322);
         rightBrow.rotation.y = 0.24;
         joints.Head_Group.add(leftBrow, rightBrow);
 
-        const blushMat = new THREE.MeshBasicMaterial({
-          color: 0xff85a8,
-          transparent: true,
-          opacity: 0.0,
-          depthWrite: false
-        });
-        const blushGeo = new THREE.CircleGeometry(0.044, 20);
+        // 2. Happy Curved (^ ^) Eye Arcs (like chico_celebrate.png!)
+        const arcGeo = new THREE.TorusGeometry(0.062, 0.015, 8, 16, Math.PI * 0.85);
+        leftHappyArc = new THREE.Mesh(arcGeo, darkMat);
+        rightHappyArc = new THREE.Mesh(arcGeo, darkMat);
+        leftHappyArc.position.set(-0.148, 0.28, 0.338);
+        leftHappyArc.rotation.set(0, -0.24, 0.22);
+        rightHappyArc.position.set(0.148, 0.28, 0.338);
+        rightHappyArc.rotation.set(0, 0.24, 0.22);
+        leftHappyArc.visible = false;
+        rightHappyArc.visible = false;
+        joints.Head_Group.add(leftHappyArc, rightHappyArc);
+
+        // 3. Rosy Cheek Blush
+        const blushMat = new THREE.MeshBasicMaterial({ color: 0xff6ea8, transparent: true, opacity: 0, depthWrite: false });
+        const blushGeo = new THREE.CircleGeometry(0.048, 20);
         leftBlush = new THREE.Mesh(blushGeo, blushMat);
         rightBlush = new THREE.Mesh(blushGeo, blushMat);
-        leftBlush.position.set(-0.198, 0.215, 0.320);
-        leftBlush.rotation.y = -0.38;
-        rightBlush = rightBlush;
-        rightBlush.position.set(0.198, 0.215, 0.320);
-        rightBlush.rotation.y = 0.38;
+        leftBlush.position.set(-0.205, 0.214, 0.316);
+        leftBlush.rotation.y = -0.42;
+        rightBlush.position.set(0.205, 0.214, 0.316);
+        rightBlush.rotation.y = 0.42;
         joints.Head_Group.add(leftBlush, rightBlush);
+
+        // 4. Open Happy / Surprised Cartoon Mouth (dark mouth cavity + pink tongue!)
+        openMouth = new THREE.Group();
+        openMouth.position.set(0, 0.160, 0.369);
+        const mouthInner = new THREE.Mesh(new THREE.CircleGeometry(0.042, 16), new THREE.MeshBasicMaterial({ color: 0x3b132a }));
+        const tongue = new THREE.Mesh(new THREE.CircleGeometry(0.025, 14), new THREE.MeshBasicMaterial({ color: 0xff708d }));
+        tongue.position.set(0, -0.015, 0.002);
+        openMouth.add(mouthInner, tongue);
+        openMouth.visible = false;
+        joints.Head_Group.add(openMouth);
       }
 
       chicoLoaded = true;
     });
 
     // =========================================================================
-    // 7. STATE MACHINE: POSES + BROKEN SPACESHIP COMEDY STORY!
+    // 7. STATE MACHINE (ALL POSES + SPACESHIP COMEDY + SWAMP INTERACTIONS)
     // =========================================================================
     const SCALE_PRESETS = [
       { label: "🔍 1x", val: 0.22 },
       { label: "🔍 1.6x", val: 0.36 },
-      { label: "🔍 2.5x", val: 0.58 },
+      { label: "🔍 2.4x", val: 0.56 },
       { label: "🔍 0.6x", val: 0.14 }
     ];
     let scaleIdx = 0;
 
     const state = {
-      mode: "gate",          // "gate" | "cam-ar" | "xr-ar" | "studio"
+      mode: "gate",
       anchored: false,
       arScale: SCALE_PRESETS[0].val,
-      showBase: true,
 
-      // Character Behavior States:
-      // "wave" | "hero" | "sleep" | "pet" | "flag" | "rock" | "ship_story" | "sitting_waiting"
+      // "wave" | "ship_story" | "sitting_waiting" | "party" | "hero" | "pet" | "sleep" | "zap_target"
       act: "wave",
       actTime: 0,
-      rockOpened: false,
-      rockOpenProgress: 0,
+      zapTargetLocal: new THREE.Vector3(),
 
-      // Smooth facial expression targets
       expr: {
-        blink: 0,
-        pupilScale: 1.0,
-        pupilX: 0,
-        pupilY: 0,
-        browY: 0.405,
-        browTilt: 0.0,    // + determined (\ /), - sad/bored (/ \)
-        lidDroop: 0.0,    // 0..1 upper lid cover for bored waiting look!
-        blush: 0.0,
-        mouthScaleX: 1.0,
-        mouthScaleY: 1.0
+        pupilScale: 1.0, pupilX: 0, pupilY: 0,
+        browY: 0.405, browTilt: 0, lidDroop: 0,
+        blush: 0, mouthX: 1, mouthY: 1,
+        happyArcs: false, openMouthScale: 0
       },
       blinkTimer: 0,
       nextBlink: 2.0
@@ -1016,35 +1152,37 @@
       state.act = newAct;
       state.actTime = 0;
 
-      // Highlight matching pose pill
       document.querySelectorAll(".pose-btn").forEach((b) => {
         const match = (newAct === "ship_story" || newAct === "sitting_waiting")
-          ? b.dataset.pose === "ship"
+          ? b.dataset.pose === "ship_story"
           : b.dataset.pose === newAct;
         b.classList.toggle("active", match);
       });
 
-      // Reset hatch if interrupted mid-ship story
       if (newAct !== "ship_story" && newAct !== "sitting_waiting") {
-        dashLightMat.color.setHex(0x4ce0d2);
-        dashLightMat.emissive.setHex(0x4ce0d2);
+        dashAlarmMat.color.setHex(0x24f2ff);
+        dashAlarmMat.emissive.setHex(0x24f2ff);
+        flameGroup.visible = false;
       }
 
       if (newAct === "wave") {
         sfx.hop();
-        showToast("SpaceChico dando oi! 👋", 2400);
-      } else if (newAct === "hero") {
-        sfx.hop();
-        showToast("Pose de Herói Espacial! 🦸", 2400);
-      } else if (newAct === "sleep") {
-        sfx.sigh();
-        showToast("Tirando uma soneca em gravidade zero... 😴", 2600);
-      } else if (newAct === "pet") {
-        sfx.purr();
-        showToast("Ronronando de felicidade! 🥰", 2600);
+        showToast("Oiê! Toque na nave 🚀 para ele tentar decolar, ou toque no Chico!", 3800);
       } else if (newAct === "ship_story") {
         sfx.hatch(true);
-        showToast("Chico entrando na nave para decolar! 🚀", 3200);
+        showToast("O Chico vai tentar ligar a nave do jogo! 🚀", 3200);
+      } else if (newAct === "party") {
+        sfx.partyFanfare();
+        showToast("Uhuul!! Modo comemoração! 🎉✨", 2800);
+      } else if (newAct === "hero") {
+        sfx.hop();
+        showToast("Herói pronto pra ação! 🦸", 2400);
+      } else if (newAct === "pet") {
+        sfx.purr();
+        showToast("Carinho aprovado! Ronronando... 🥰", 2600);
+      } else if (newAct === "sleep") {
+        sfx.sigh();
+        showToast("Soneca em gravidade zero... 😴", 2600);
       }
     }
 
@@ -1052,19 +1190,17 @@
       btn.addEventListener("click", () => {
         if (!state.anchored) return;
         sfx.unlock();
-        const p = btn.dataset.pose;
-        setAct(p === "ship" ? "ship_story" : p);
+        setAct(btn.dataset.pose);
       });
     });
 
     // =========================================================================
-    // 8. CAMERA AR + WEBXR SLAM + STUDIO MODES
+    // 8. CAMERA AR, WEBXR SLAM & STUDIO PREVIEW
     // =========================================================================
     let mediaStream = null;
     let xrSession = null;
     let hitTestSource = null;
 
-    // 3D IMU Orientation for Live Camera Mode
     const zee = new THREE.Vector3(0, 0, 1);
     const imuEuler = new THREE.Euler();
     const imuQ0 = new THREE.Quaternion();
@@ -1099,14 +1235,12 @@
       hasImu = true;
     });
 
-    // Reveal optional WebXR SLAM button if Android ARCore is supported
     if (navigator.xr && navigator.xr.isSessionSupported) {
       navigator.xr.isSessionSupported("immersive-ar").then((ok) => {
         if (ok) document.getElementById("btnStartXrSlam").style.display = "inline-block";
       }).catch(() => {});
     }
 
-    // Primary AR Mode: Live Rear Camera + Table Anchor + Full Real Photo Capture!
     document.getElementById("btnStartCamAr").addEventListener("click", async () => {
       if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
         DeviceOrientationEvent.requestPermission().catch(() => {});
@@ -1122,11 +1256,12 @@
         await camVideo.play();
 
         document.body.classList.add("cam-active");
+        studioFloorPad.visible = false;
         scene.background = null;
         renderer.setClearColor(0x000000, 0);
         controls.enabled = false;
 
-        camera.position.set(0, 0.55, 0);
+        camera.position.set(0, 0.56, 0);
         needsImuCalib = true;
         reticle.matrixAutoUpdate = true;
 
@@ -1138,11 +1273,10 @@
         placeBanner.classList.add("show");
       } catch (err) {
         enterStudioMode();
-        showToast("Câmera indisponível neste aparelho — abrindo Maquete 3D!");
+        showToast("Câmera indisponível neste aparelho — abrindo Cenário 3D!");
       }
     });
 
-    // Optional Hardware WebXR ARCore 6DoF Mode
     document.getElementById("btnStartXrSlam").addEventListener("click", async () => {
       sfx.unlock();
       try {
@@ -1159,6 +1293,7 @@
 
         reticle.matrixAutoUpdate = false;
         document.body.classList.add("xr-active");
+        studioFloorPad.visible = false;
         scene.background = null;
         renderer.setClearColor(0x000000, 0);
         controls.enabled = false;
@@ -1194,8 +1329,9 @@
       placeBanner.classList.remove("show");
 
       state.mode = "studio";
-      scene.background = studioBg;
-      camera.position.set(0, 1.9, 4.2);
+      scene.background = studioSkyTex;
+      studioFloorPad.visible = true;
+      camera.position.set(-0.15, 2.15, 4.95);
       controls.enabled = true;
 
       stageRoot.position.set(0, 0, 0);
@@ -1205,7 +1341,6 @@
       state.anchored = true;
       document.getElementById("controlsRow").style.display = "flex";
       setAct("wave");
-      showToast("Toque na nave 🚀, na bandeira, na pedra ou no Chico!", 4200);
     }
 
     document.getElementById("btnStart3D").addEventListener("click", () => {
@@ -1235,24 +1370,15 @@
 
       sfx.hop();
       setAct("wave");
-      showToast("Toque na Nave 🚀 para o Chico tentar decolar, ou tire uma foto 📸!", 4800);
     }
 
-    // Top Bar Controls
+    // Top Bar Buttons
     document.getElementById("btnMove").addEventListener("click", () => {
       if (state.mode !== "cam-ar" && state.mode !== "xr-ar") return;
       state.anchored = false;
       stageRoot.visible = false;
       document.getElementById("controlsRow").style.display = "none";
       placeBanner.classList.add("show");
-    });
-
-    const btnToggleBase = document.getElementById("btnToggleBase");
-    btnToggleBase.addEventListener("click", () => {
-      state.showBase = !state.showBase;
-      lunarBaseGroup.visible = state.showBase;
-      btnToggleBase.classList.toggle("active", state.showBase);
-      btnToggleBase.textContent = state.showBase ? "🌕 Base" : "🐾 Só na Mesa";
     });
 
     const btnScale = document.getElementById("btnScale");
@@ -1268,14 +1394,13 @@
     document.getElementById("btnSound").addEventListener("click", () => sfx.toggle());
 
     // =========================================================================
-    // 9. TOUCH INTERACTIONS ON CHICO, SPACESHIP, FLAG & MOON ROCK + PINCH SCALE
+    // 9. TOUCH INTERACTIONS (SHIP, SLIME, MUSHROOMS, FLOWER, CRYSTAL, CHICO)
     // =========================================================================
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
     const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const activeTouches = new Map();
-    let pinchDist0 = 0;
-    let pinchScale0 = 0.22;
+    let pinchDist0 = 0, pinchScale0 = 0.22;
     let downPt = { x: 0, y: 0, t: 0 };
 
     window.addEventListener("pointerdown", (e) => {
@@ -1325,54 +1450,45 @@
       pointerNDC.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1);
       raycaster.setFromCamera(pointerNDC, actCam);
 
-      // 1. Tapped Spaceship -> Trigger Full Broken Spaceship Comedy Scene!
+      // 1. Tapped Game Spaceship -> Launch hilarious broken-ship animation!
       if (raycaster.intersectObjects(shipGroup.children, true).length > 0) {
         setAct("ship_story");
         return;
       }
 
-      // 2. Tapped Lunar Flag -> Chico walks over & salutes proudly!
-      if (lunarBaseGroup.visible && raycaster.intersectObjects(flagGroup.children, true).length > 0) {
-        setAct("flag");
-        sfx.hop();
-        showToast("Conquistador da mesa! 🚩", 2600);
-        return;
-      }
-
-      // 3. Tapped Moon Rock -> Chico zaps rock open revealing crystal!
-      if (lunarBaseGroup.visible && raycaster.intersectObjects(rockGroup.children, true).length > 0) {
-        state.rockOpened = !state.rockOpened;
-        if (state.rockOpened) {
-          setAct("rock");
-          sfx.pew();
-          showToast("Achou um cristal lunar! 💎😮", 2800);
-        } else {
-          sfx.hop();
-        }
-        return;
-      }
-
-      // 4. Tapped SpaceChico -> Cheer him up / cycle cute poses!
+      // 2. Tapped SpaceChico -> Cheer up or cycle expressive animations!
       if (raycaster.intersectObjects(chicoAnchor.children, true).length > 0) {
-        const order = ["pet", "wave", "hero", "sleep"];
+        const order = ["party", "pet", "wave", "hero", "sleep"];
         const next = order[(order.indexOf(state.act) + 1) % order.length];
         setAct(next);
+        return;
+      }
+
+      // 3. Tapped flat surface around them -> Toss colorful celebratory sparks where you tapped so Chico zaps & cheers!
+      const hitPt = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(groundPlane, hitPt)) {
+        const localHit = stageRoot.worldToLocal(hitPt.clone());
+        if (Math.hypot(localHit.x, localHit.z) < 3.0) {
+          state.zapTargetLocal.copy(localHit).add(new THREE.Vector3(0, 0.16, 0));
+          setAct("zap_target");
+          const sparkColors = [0x24f2ff, 0xff6ea8, 0xffe066, 0x8452ff];
+          for (let i = 0; i < 8; i++) {
+            spawnPuff(state.zapTargetLocal, new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.7 + Math.random() * 0.5, (Math.random() - 0.5) * 0.9), sparkColors[i % 4], 0.48, 0.95);
+          }
+        }
       }
     });
 
     // =========================================================================
-    // 10. REAL AR SNAPSHOT PHOTO CAPTURE (Camera Video + 3D Diorama, No UI!)
+    // 10. REAL AR PHOTO SHUTTER (Captures Live Surface + Colored Diorama!)
     // =========================================================================
     const photoModal = document.getElementById("photoModal");
     const photoPreviewImg = document.getElementById("photoPreviewImg");
-    let lastPhotoBlob = null;
-    let lastPhotoUrl = "";
+    let lastPhotoBlob = null, lastPhotoUrl = "";
 
     document.getElementById("btnShutter").addEventListener("click", () => {
       sfx.unlock();
       sfx.shutter();
-
-      // Render one fresh frame to guarantee WebGL buffer is crisp
       renderer.render(scene, camera);
 
       const glCanvas = renderer.domElement;
@@ -1382,21 +1498,20 @@
       const ctx = outCanvas.getContext("2d");
 
       if (state.mode === "cam-ar" && camVideo.videoWidth > 0) {
-        // Draw live rear camera with exact object-fit: cover crop
-        const cw = outCanvas.width;
-        const ch = outCanvas.height;
-        const vw = camVideo.videoWidth;
-        const vh = camVideo.videoHeight;
+        const cw = outCanvas.width, ch = outCanvas.height;
+        const vw = camVideo.videoWidth, vh = camVideo.videoHeight;
         const scale = Math.max(cw / vw, ch / vh);
-        const dw = vw * scale;
-        const dh = vh * scale;
+        const dw = vw * scale, dh = vh * scale;
         ctx.drawImage(camVideo, (cw - dw) * 0.5, (ch - dh) * 0.5, dw, dh);
       } else {
-        ctx.fillStyle = "#1b1830";
+        const g = ctx.createLinearGradient(0, 0, 0, outCanvas.height);
+        g.addColorStop(0, "#6848a8");
+        g.addColorStop(0.7, "#7ecbd8");
+        g.addColorStop(1, "#352862");
+        ctx.fillStyle = g;
         ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
       }
 
-      // Overlay the 3D SpaceChico diorama + shadows cleanly on top!
       ctx.drawImage(glCanvas, 0, 0, outCanvas.width, outCanvas.height);
 
       outCanvas.toBlob((blob) => {
@@ -1424,16 +1539,13 @@
       if (!lastPhotoBlob) return;
       const file = new File([lastPhotoBlob], "SpaceChico_AR.png", { type: "image/png" });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: "SpaceChico na minha mesa!" });
-          return;
-        } catch (_) {}
+        try { await navigator.share({ files: [file], title: "SpaceChico na minha mesa!" }); return; } catch (_) {}
       }
       document.getElementById("savePhotoBtn").click();
     });
 
     // =========================================================================
-    // 11. ANIMATION & EXPRESSIONS ENGINE (60 FPS)
+    // 11. MAIN 60FPS ANIMATION LOOP
     // =========================================================================
     const clock = new THREE.Clock();
     const centerNDC = new THREE.Vector2(0, 0);
@@ -1443,9 +1555,10 @@
     function setTargetExpression({
       pupilScale = 1.0, pupilX = 0, pupilY = 0,
       browY = 0.405, browTilt = 0, lidDroop = 0,
-      blush = 0, mouthX = 1.0, mouthY = 1.0
+      blush = 0, mouthX = 1.0, mouthY = 1.0,
+      happyArcs = false, openMouthScale = 0
     }, dt) {
-      const s = Math.min(1, dt * 8.5);
+      const s = Math.min(1, dt * 9.5);
       const ex = state.expr;
       ex.pupilScale = THREE.MathUtils.lerp(ex.pupilScale, pupilScale, s);
       ex.pupilX = THREE.MathUtils.lerp(ex.pupilX, pupilX, s);
@@ -1456,28 +1569,38 @@
       ex.blush = THREE.MathUtils.lerp(ex.blush, blush, s);
       ex.mouthScaleX = THREE.MathUtils.lerp(ex.mouthScaleX, mouthX, s);
       ex.mouthScaleY = THREE.MathUtils.lerp(ex.mouthScaleY, mouthY, s);
+      ex.happyArcs = happyArcs;
+      ex.openMouthScale = THREE.MathUtils.lerp(ex.openMouthScale, openMouthScale, s);
     }
 
     function applyFacialRig(blinkAmount) {
       const ex = state.expr;
-      const b = Math.max(blinkAmount, ex.lidDroop * 0.42);
 
-      // Eyes & Eyelid closure
-      if (joints.LeftEye_Group && joints.RightEye_Group) {
-        const bL = joints.LeftEye_Group.userData.restPos;
-        const bR = joints.RightEye_Group.userData.restPos;
-        const openScaleY = Math.max(0.06, 1.0 - 0.93 * blinkAmount);
-
-        joints.LeftEye_Group.position.set(bL.x, bL.y, bL.z + 0.011 * blinkAmount);
-        joints.LeftEye_Outline.scale.set(1 + 0.05 * blinkAmount, openScaleY, 1 - 0.15 * blinkAmount);
-        joints.LeftEye_Inner.scale.set(1, blinkAmount > 0.72 ? 0.01 : 1.0, 1);
-
-        joints.RightEye_Group.position.set(bR.x, bR.y, bR.z + 0.011 * blinkAmount);
-        joints.RightEye_Outline.scale.set(1 + 0.05 * blinkAmount, openScaleY, 1 - 0.15 * blinkAmount);
-        joints.RightEye_Inner.scale.set(1, blinkAmount > 0.72 ? 0.01 : 1.0, 1);
+      if (leftHappyArc && rightHappyArc) {
+        leftHappyArc.visible = ex.happyArcs;
+        rightHappyArc.visible = ex.happyArcs;
       }
 
-      // Independent Pupils (Gaze direction + Emotional dilation/shrink!)
+      if (joints.LeftEye_Group && joints.RightEye_Group) {
+        const hideForArcs = ex.happyArcs;
+        joints.LeftEye_Group.visible = !hideForArcs;
+        joints.RightEye_Group.visible = !hideForArcs;
+
+        if (!hideForArcs) {
+          const bL = joints.LeftEye_Group.userData.restPos;
+          const bR = joints.RightEye_Group.userData.restPos;
+          const openScaleY = Math.max(0.06, 1.0 - 0.93 * blinkAmount);
+
+          joints.LeftEye_Group.position.set(bL.x, bL.y, bL.z + 0.011 * blinkAmount);
+          joints.LeftEye_Outline.scale.set(1 + 0.05 * blinkAmount, openScaleY, 1 - 0.15 * blinkAmount);
+          joints.LeftEye_Inner.scale.set(1, blinkAmount > 0.72 ? 0.01 : 1.0, 1);
+
+          joints.RightEye_Group.position.set(bR.x, bR.y, bR.z + 0.011 * blinkAmount);
+          joints.RightEye_Outline.scale.set(1 + 0.05 * blinkAmount, openScaleY, 1 - 0.15 * blinkAmount);
+          joints.RightEye_Inner.scale.set(1, blinkAmount > 0.72 ? 0.01 : 1.0, 1);
+        }
+      }
+
       if (joints.LeftPupil && joints.RightPupil) {
         const pL = joints.LeftPupil.userData.restPos;
         const pR = joints.RightPupil.userData.restPos;
@@ -1487,26 +1610,25 @@
         joints.RightPupil.scale.setScalar(ex.pupilScale);
       }
 
-      // Expressive 3D Brows / Half-Droopy Bored Eyelids!
       if (leftBrow && rightBrow) {
         const yPos = ex.browY - ex.lidDroop * 0.055;
         const lidThickness = 1.0 + ex.lidDroop * 1.65;
-        leftBrow.position.set(-0.148, yPos, 0.320);
-        rightBrow.position.set(0.148, yPos, 0.320);
+        leftBrow.position.set(-0.148, yPos, 0.322);
+        rightBrow.position.set(0.148, yPos, 0.322);
         leftBrow.scale.set(1.0, lidThickness, 1.0);
         rightBrow.scale.set(1.0, lidThickness, 1.0);
         leftBrow.rotation.z = -ex.browTilt;
         rightBrow.rotation.z = ex.browTilt;
       }
 
-      // Pastel Pink Cheek Blush
-      if (leftBlush) {
-        leftBlush.material.opacity = ex.blush;
-      }
+      if (leftBlush) leftBlush.material.opacity = ex.blush;
 
-      // Expressive Cat Mouth (:3 smile vs little pout/sigh)
       if (joints.Mouth_Group) {
         joints.Mouth_Group.scale.set(ex.mouthScaleX, ex.mouthScaleY, 1.0);
+      }
+      if (openMouth) {
+        openMouth.visible = ex.openMouthScale > 0.08;
+        openMouth.scale.setScalar(Math.max(0.01, ex.openMouthScale));
       }
     }
 
@@ -1514,7 +1636,7 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
 
-      // 1. Update Camera Pose & Placement Reticle
+      // 1. Flat Surface Hit-Test / Reticle
       if (state.mode === "xr-ar" && frame && hitTestSource && !state.anchored) {
         const refSpace = renderer.xr.getReferenceSpace();
         const hits = frame.getHitTestResults(hitTestSource);
@@ -1545,8 +1667,8 @@
             if (hd > 2.4) reticleHit.multiplyScalar(2.4 / hd);
             reticle.visible = true;
             reticle.position.set(reticleHit.x, 0, reticleHit.z);
-            placeTitle.textContent = "Toque para colocar na mesa!";
-            placeDesc.textContent = "Mire o círculo onde preferir e toque uma vez na tela.";
+            placeTitle.textContent = "Superfície plana detectada! ✓";
+            placeDesc.textContent = "Toque na tela para apoiar a nave e o SpaceChico aqui!";
           } else {
             const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
             fwd.y = 0;
@@ -1554,316 +1676,332 @@
             fwd.normalize();
             reticle.visible = true;
             reticle.position.set(fwd.x * 0.95, 0, fwd.z * 0.95);
-            placeTitle.textContent = "Aponte para o tampo da mesa";
-            placeDesc.textContent = "Incline levemente o celular para a mesa e toque na tela!";
+            placeTitle.textContent = "Aponte para a superfície plana";
+            placeDesc.textContent = "Incline o celular mirando na mesa/chão e toque para fixar!";
           }
         }
       }
 
       if (controls.enabled) controls.update();
 
-      // 2. Animate Scene Props & SpaceChico!
+      // 2. Continuous Living Ship & Character Animations
       if (state.anchored && chicoLoaded) {
         state.actTime += dt;
         const t = state.actTime;
 
-        // Gentle flag wave & crystal rock animation
-        flagBanner.rotation.y = Math.sin(elapsed * 2.8) * 0.09;
-        flagStar.rotation.y = elapsed * 1.5;
+        // Ship cyan strip subtle breathing + turbine idle spin
+        for (const barMat of shipCyanPanels) {
+          barMat.emissiveIntensity = 0.68 + 0.36 * Math.sin(elapsed * 3.5);
+        }
+        turbineFan.rotation.z += dt * 2.2;
 
-        state.rockOpenProgress = THREE.MathUtils.lerp(state.rockOpenProgress, state.rockOpened ? 1 : 0, dt * 6);
-        rockLeft.position.x = -0.08 - 0.14 * state.rockOpenProgress;
-        rockLeft.rotation.z = 0.35 * state.rockOpenProgress;
-        rockRight.position.x = 0.09 + 0.14 * state.rockOpenProgress;
-        rockRight.rotation.z = -0.35 * state.rockOpenProgress;
-        innerCrystal.scale.setScalar(0.01 + 0.99 * state.rockOpenProgress);
-        innerCrystal.position.y = 0.14 + 0.14 * state.rockOpenProgress + 0.03 * Math.sin(elapsed * 3);
-        innerCrystal.rotation.y = elapsed * 2.0;
-
-        // Camera local position (so Chico looks naturally toward YOU!)
+        // Camera local pos so Chico always relates to the user!
         const actCam = renderer.xr.isPresenting ? renderer.xr.getCamera() : camera;
         camWorldPos.setFromMatrixPosition(actCam.matrixWorld);
         const camLocal = stageRoot.worldToLocal(camWorldPos.clone());
         const yawToUser = Math.atan2(camLocal.x - chicoAnchor.position.x, camLocal.z - chicoAnchor.position.z);
 
-        // Default rest transforms
-        let targetAnchorPos = CHICO_HOME.clone();
+        // Defaults
         let targetAnchorYaw = yawToUser;
-        let bodyPos = new THREE.Vector3(0, 0.04 + 0.03 * Math.sin(elapsed * 2.0), 0);
+        let targetAnchorScale = 1.0;
+        let bodyPos = new THREE.Vector3(0, 0.03 + 0.025 * Math.sin(elapsed * 2.2), 0);
         let bodyRot = new THREE.Euler(0, 0, 0);
         let headRot = new THREE.Euler(0, 0, 0);
-        let earLRotZ = 0.04 * Math.sin(elapsed * 2.2);
-        let earRRotZ = -0.04 * Math.sin(elapsed * 2.2 + 0.5);
+        let earLRotZ = 0.05 * Math.sin(elapsed * 2.4);
+        let earRRotZ = -0.05 * Math.sin(elapsed * 2.4 + 0.5);
         let armLRot = new THREE.Euler(-0.15, 0, -0.08);
         let armRRot = new THREE.Euler(0.08, 0, 0.12);
-        let legLRotX = 0.05 * Math.sin(elapsed * 2.0);
-        let legRRotX = -0.05 * Math.sin(elapsed * 2.0);
-        let tailRotY = 0.22 * Math.sin(elapsed * 2.2);
+        let legLRotX = 0.05 * Math.sin(elapsed * 2.2);
+        let legRRotX = -0.05 * Math.sin(elapsed * 2.2);
+        let tailRotY = 0.26 * Math.sin(elapsed * 2.5);
         let targetHatchAngle = 0;
         let forceClosedEyes = 0;
+        let bubbleText = "";
 
-        // Reset ship rest position unless vibrating in ship_story
-        shipGroup.position.copy(SHIP_REST_POS);
-        shipGroup.rotation.set(0, SHIP_REST_YAW, 0);
+        shipBody.position.set(0, 0, 0);
+        shipBody.rotation.set(0, 0, 0);
+        joystickLeft.rotation.set(0, 0, 0);
+        joystickRight.rotation.set(0, 0, 0);
+        antennaPivot.rotation.set(0.06 * Math.sin(elapsed * 3.0), 0, 0.06 * Math.cos(elapsed * 2.5));
+        flameGroup.visible = false;
         zapLine.visible = false;
 
         // ---------------------------------------------------------------------
-        // CHOREOGRAPHY BY STATE
+        // CHOREOGRAPHY STATES
         // ---------------------------------------------------------------------
         if (state.act === "ship_story") {
-          const cockpitPos = SHIP_REST_POS.clone().add(new THREE.Vector3(0, 0.20, 0));
+          const cockpitPos = SHIP_POS.clone().add(new THREE.Vector3(0, 0.52, 0.12 * SHIP_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
+          const boardingSpot = SHIP_POS.clone().add(new THREE.Vector3(0.76, 0, 0.62).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
 
-          if (t < 1.1) {
-            // Phase 1: Walk/hop excitedly toward the open ship!
-            const u = t / 1.1;
-            const hop = Math.abs(Math.sin(u * Math.PI * 3)) * 0.18;
-            targetAnchorPos.lerpVectors(CHICO_HOME, SHIP_REST_POS.clone().add(new THREE.Vector3(0.45, 0, 0.45)), u);
-            targetAnchorPos.y = hop;
-            targetAnchorYaw = Math.atan2(SHIP_REST_POS.x - CHICO_HOME.x, SHIP_REST_POS.z - CHICO_HOME.z);
-            targetHatchAngle = -1.22 * THREE.MathUtils.smoothstep(t, 0.1, 0.8);
-            setTargetExpression({ pupilScale: 1.15, browY: 0.415, blush: 0.25 }, dt);
-          } else if (t < 1.85) {
-            // Phase 2: Big cute jump into the cockpit & close the glass hatch!
-            const u = (t - 1.1) / 0.75;
-            const arc = Math.sin(u * Math.PI) * 0.65;
-            targetAnchorPos.lerpVectors(
-              SHIP_REST_POS.clone().add(new THREE.Vector3(0.45, 0, 0.45)),
-              cockpitPos,
-              u
-            );
-            targetAnchorPos.y += arc;
-            targetAnchorYaw = SHIP_REST_YAW;
+          if (t < 1.15) {
+            // 1. Excited hop to ship while canopy dome swings UP (+1.25 rad)!
+            const u = t / 1.15;
+            chicoAnchor.position.lerpVectors(CHICO_HOME, boardingSpot, u);
+            chicoAnchor.position.y = Math.abs(Math.sin(u * Math.PI * 3)) * 0.22;
+            targetAnchorYaw = Math.atan2(SHIP_POS.x - CHICO_HOME.x, SHIP_POS.z - CHICO_HOME.z);
+            targetHatchAngle = 1.25 * THREE.MathUtils.smoothstep(t, 0.05, 0.85);
+            armRRot.set(-0.6, 0, -0.4);
+            bubbleText = "!";
+            setTargetExpression({ pupilScale: 1.18, browY: 0.415, blush: 0.35, openMouthScale: 0.55 }, dt);
+          } else if (t < 1.95) {
+            // 2. Leap into the grey pilot seat & pull glass canopy shut!
+            const u = (t - 1.15) / 0.80;
+            chicoAnchor.position.lerpVectors(boardingSpot, cockpitPos, u);
+            chicoAnchor.position.y += Math.sin(u * Math.PI) * 0.72;
+            targetAnchorYaw = SHIP_YAW;
+            targetAnchorScale = 0.82;
             bodyPos.y = 0;
-            // Close hatch right at u > 0.75
-            targetHatchAngle = -1.22 * (1 - THREE.MathUtils.smoothstep(u, 0.72, 1.0));
-            if (Math.abs(t - 1.72) < dt * 0.6) sfx.hatch(false);
-            setTargetExpression({ pupilScale: 1.1, browY: 0.41 }, dt);
-          } else if (t < 3.35) {
-            // Phase 3: Attempt #1 to start engine (vrum-vrum-vrum... drops back down!)
-            targetAnchorPos.copy(cockpitPos);
-            targetAnchorYaw = SHIP_REST_YAW;
+            legLRotX = -1.2; legRRotX = -1.2;
+            targetHatchAngle = 1.25 * (1 - THREE.MathUtils.smoothstep(u, 0.72, 1.0));
+            if (Math.abs(t - 1.80) < dt * 0.6) sfx.hatch(false);
+            setTargetExpression({ pupilScale: 1.12, browY: 0.41, blush: 0.2 }, dt);
+          } else if (t < 3.65) {
+            // 3. Ignition Attempt #1: Turbine roars, orange-cyan flame bursts, lifts off table 16cm & drops CLUNK!
+            chicoAnchor.position.copy(cockpitPos);
+            targetAnchorYaw = SHIP_YAW;
+            targetAnchorScale = 0.82;
             bodyPos.y = 0;
-            legLRotX = -1.2;
-            legRRotX = -1.2;
-            armLRot.set(-0.65, 0.2, 0);
-            armRRot.set(-0.65, -0.2, 0);
+            legLRotX = -1.35; legRRotX = -1.35;
+            armLRot.set(-0.62, 0.15, 0.05);
+            armRRot.set(-0.62, -0.15, -0.05);
+            joystickLeft.rotation.x = 0.28 + 0.12 * Math.sin(t * 26);
+            joystickRight.rotation.x = 0.28 - 0.12 * Math.sin(t * 26);
 
-            if (Math.abs(t - 1.95) < dt * 0.6) {
-              sfx.crank();
-              showToast("Tentando ligar o motor... 🔧😤", 2200);
+            if (Math.abs(t - 2.02) < dt * 0.6) {
+              sfx.crank(1.0);
+              showToast("Tentando decolar... VRUM VRUM! 🔥🚀", 2200);
             }
 
-            const crankActive = t > 1.95 && t < 2.95;
-            if (crankActive) {
+            if (t > 2.0 && t < 3.25) {
+              const lift = Math.sin(((t - 2.0) / 1.25) * Math.PI);
               const vib = Math.sin(t * 58) * 0.032;
-              shipGroup.position.x += vib;
-              shipGroup.position.y = 0.07 * Math.sin(((t - 1.95) / 1.0) * Math.PI); // Tries to lift 7cm & falls!
-              shipGroup.rotation.z = Math.sin(t * 45) * 0.055;
-              targetAnchorPos.x += vib;
-              targetAnchorPos.y += shipGroup.position.y;
+              shipBody.position.set(vib, lift * 0.14, 0);
+              shipBody.rotation.z = Math.sin(t * 44) * 0.06;
+              shipBody.rotation.x = -0.07 * lift;
+              chicoAnchor.position.y += shipBody.position.y * SHIP_SCALE;
+              chicoAnchor.position.x += vib;
 
-              if (Math.random() < 0.25) {
-                const exhaustPos = SHIP_REST_POS.clone().add(
-                  new THREE.Vector3(0, 0.35, -0.85).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_REST_YAW)
-                );
-                spawnSmokePuff(exhaustPos, new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.35, -0.6), false, 0.8);
+              turbineFan.rotation.z += dt * 36.0;
+              antennaPivot.rotation.set(0.35 * Math.sin(t * 30), 0, 0.35 * Math.cos(t * 26));
+              flameGroup.visible = true;
+              const fScale = (0.7 + 0.5 * Math.sin(t * 55)) * Math.min(1, lift * 2.2);
+              flameGroup.scale.set(0.85 + 0.2 * Math.sin(t * 42), 0.85 + 0.2 * Math.cos(t * 42), Math.max(0.2, fScale));
+
+              if (Math.random() < 0.3) {
+                const pipeWorld = SHIP_POS.clone().add(new THREE.Vector3(0, 0.86 * SHIP_SCALE, -0.58 * SHIP_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
+                spawnPuff(pipeWorld, new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.55, -0.35), 0xeae6f8, 0.85, 1.0);
               }
             }
-            headRot.y = Math.sin(t * 8) * 0.15;
-            setTargetExpression({ browTilt: 0.32, browY: 0.385, pupilScale: 0.92, mouthX: 0.85 }, dt);
-          } else if (t < 4.95) {
-            // Phase 4: Attempt #2 Harder -> Engine Stalls with Big Cartoon Smoke Puff (PÓF!)
-            targetAnchorPos.copy(cockpitPos);
-            targetAnchorYaw = SHIP_REST_YAW;
+            headRot.y = Math.sin(t * 9) * 0.14;
+            setTargetExpression({ browTilt: 0.32, browY: 0.382, pupilScale: 0.92, mouthX: 0.85 }, dt);
+          } else if (t < 5.35) {
+            // 4. Ignition Attempt #2 Overdrive -> KABOOM / PÓF! Smoke out of BOTH chimneys & turbine!
+            chicoAnchor.position.copy(cockpitPos);
+            targetAnchorYaw = SHIP_YAW;
+            targetAnchorScale = 0.82;
             bodyPos.y = 0;
-            legLRotX = -1.2;
-            legRRotX = -1.2;
-            armLRot.set(-0.7, 0.2, 0);
-            armRRot.set(-0.7, -0.2, 0);
+            legLRotX = -1.35; legRRotX = -1.35;
+            armLRot.set(-0.68, 0.15, 0.05);
+            armRRot.set(-0.68, -0.15, -0.05);
 
-            if (Math.abs(t - 3.4) < dt * 0.6) sfx.crank();
+            if (Math.abs(t - 3.70) < dt * 0.6) sfx.crank(1.25);
 
-            if (t < 4.25) {
-              const vib = Math.sin(t * 70) * 0.048;
-              shipGroup.position.x += vib;
-              shipGroup.rotation.z = Math.sin(t * 52) * 0.08;
-              targetAnchorPos.x += vib;
-              dashLightMat.color.setHex(Math.sin(t * 30) > 0 ? 0xff4d6d : 0x33111a);
-              dashLightMat.emissive.copy(dashLightMat.color);
-              setTargetExpression({ browTilt: 0.38, browY: 0.378, pupilScale: 0.88 }, dt);
+            if (t < 4.55) {
+              const vib = Math.sin(t * 72) * 0.045;
+              shipBody.position.set(vib, 0.03 * Math.abs(Math.sin(t * 24)), 0);
+              shipBody.rotation.z = Math.sin(t * 54) * 0.085;
+              chicoAnchor.position.x += vib;
+              joystickLeft.rotation.x = 0.35 * Math.sin(t * 36);
+              joystickRight.rotation.x = -0.35 * Math.sin(t * 36);
+              turbineFan.rotation.z += dt * 44.0;
+              antennaPivot.rotation.set(0.45 * Math.sin(t * 38), 0, 0.45 * Math.cos(t * 32));
+
+              flameGroup.visible = Math.sin(t * 40) > -0.3;
+              flameGroup.scale.set(1.1, 1.1, 0.4 + 0.8 * Math.random());
+
+              dashAlarmMat.color.setHex(Math.sin(t * 32) > 0 ? 0xff3b5c : 0x330a15);
+              dashAlarmMat.emissive.copy(dashAlarmMat.color);
+              setTargetExpression({ browTilt: 0.40, browY: 0.376, pupilScale: 0.84 }, dt);
             } else {
-              // Engine PÓF stall at t = 4.25s!
-              if (Math.abs(t - 4.27) < dt * 0.7) {
+              // BIG PÓF at t = 4.55s!
+              if (Math.abs(t - 4.58) < dt * 0.7) {
                 sfx.stallPop();
-                dashLightMat.color.setHex(0xff4d6d);
-                dashLightMat.emissive.setHex(0x551122);
-                const exhaustPos = SHIP_REST_POS.clone().add(
-                  new THREE.Vector3(0, 0.35, -0.88).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_REST_YAW)
-                );
-                for (let k = 0; k < 8; k++) {
-                  spawnSmokePuff(
-                    exhaustPos,
-                    new THREE.Vector3((Math.random() - 0.5) * 0.7, 0.45 + Math.random() * 0.45, -0.5 - Math.random() * 0.5),
-                    true,
-                    1.25
-                  );
+                dashAlarmMat.color.setHex(0xff3b5c);
+                dashAlarmMat.emissive.setHex(0x881122);
+                const rearPos = SHIP_POS.clone().add(new THREE.Vector3(0, 0.44 * SHIP_SCALE, -1.12 * SHIP_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
+                const topPos = SHIP_POS.clone().add(new THREE.Vector3(0, 0.88 * SHIP_SCALE, -0.58 * SHIP_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
+                for (let k = 0; k < 10; k++) {
+                  spawnPuff(rearPos, new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.45 + Math.random() * 0.55, -0.5 - Math.random() * 0.7), 0x8d88a2, 1.35, 1.5);
                 }
-                showToast("PÓF! A nave pifou... 💨😿", 2600);
+                for (let k = 0; k < 7; k++) {
+                  spawnPuff(topPos, new THREE.Vector3((Math.random() - 0.5) * 0.55, 0.75 + Math.random() * 0.5, (Math.random() - 0.5) * 0.4), 0xc7c3d8, 1.15, 1.4);
+                }
+                showToast("PÓF!! A nave pifou de vez! 💨😿", 2600);
               }
-              // Shocked -> Defeated look inside cockpit!
-              earLRotZ = 0.35;
-              earRRotZ = -0.35;
-              setTargetExpression({ browTilt: -0.18, lidDroop: 0.65, pupilScale: 0.85, mouthY: -0.7 }, dt);
+              const wob = Math.exp(-(t - 4.55) * 3.0);
+              antennaPivot.rotation.z = Math.sin((t - 4.55) * 24) * 0.55 * wob;
+              earLRotZ = 0.38; earRRotZ = -0.38;
+              bubbleText = "PÓF!";
+              setTargetExpression({ browTilt: -0.22, lidDroop: 0.45, pupilScale: 0.65, openMouthScale: 0.9 }, dt);
             }
-          } else if (t < 6.35) {
-            // Phase 5: Hatch opens slowly & Chico hops out defeated onto the table in front of the ship!
-            const u = (t - 4.95) / 1.4;
-            if (Math.abs(t - 5.0) < dt * 0.6) sfx.hatch(true);
-            targetHatchAngle = -1.25 * THREE.MathUtils.smoothstep(u, 0.0, 0.45);
+          } else if (t < 6.85) {
+            // 5. Canopy swings UP (+1.25 rad), smoke floats out, Chico hops down sadly onto the flat surface!
+            const u = (t - 5.35) / 1.5;
+            if (Math.abs(t - 5.40) < dt * 0.6) sfx.hatch(true);
+            targetHatchAngle = 1.25 * THREE.MathUtils.smoothstep(u, 0.0, 0.45);
+            targetAnchorScale = 1.0;
 
-            const jumpU = THREE.MathUtils.clamp((u - 0.3) / 0.7, 0, 1);
-            const arc = Math.sin(jumpU * Math.PI) * 0.52;
-            targetAnchorPos.lerpVectors(cockpitPos, CHICO_SIT_SPOT, jumpU);
-            targetAnchorPos.y += arc;
+            const jU = THREE.MathUtils.clamp((u - 0.32) / 0.68, 0, 1);
+            chicoAnchor.position.lerpVectors(cockpitPos, CHICO_SIT_SPOT, jU);
+            chicoAnchor.position.y += Math.sin(jU * Math.PI) * 0.58;
             targetAnchorYaw = yawToUser;
 
-            earLRotZ = 0.36;
-            earRRotZ = -0.36;
-            setTargetExpression({ browTilt: -0.16, lidDroop: 0.75, mouthX: 0.82, mouthY: -0.75 }, dt);
+            earLRotZ = 0.38; earRRotZ = -0.38;
+            setTargetExpression({ browTilt: -0.18, lidDroop: 0.72, mouthX: 0.82, mouthY: -0.75 }, dt);
           } else {
-            // Transition into infinite cute Sitting & Waiting loop!
             sfx.sigh();
             state.act = "sitting_waiting";
             state.actTime = 0;
-            showToast("Ele sentou esperando o resgate espacial... (Toque nele pra animar!)", 4800);
+            showToast("Sentado esperando algo acontecer... (Toque nele ou na mesa!)", 4800);
           }
-
-          chicoAnchor.position.copy(targetAnchorPos);
         } else if (state.act === "sitting_waiting") {
-          // SITTING ON THE TABLE KICKING HIS BOOTS & WAITING FOR SOMETHING TO HAPPEN!
-          targetHatchAngle = -1.15; // Broken ship stays open behind him with occasional tiny smoke burp!
-          if (Math.random() < 0.018) {
-            const exhaustPos = SHIP_REST_POS.clone().add(
-              new THREE.Vector3(0, 0.35, -0.85).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_REST_YAW)
-            );
-            spawnSmokePuff(exhaustPos, new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.38, -0.15), true, 0.65);
+          // SITTING FLAT ON THE TABLE/FLOOR WAITING FOR SOMETHING TO HAPPEN!
+          targetHatchAngle = 1.18;
+          if (Math.random() < 0.022) {
+            const topPos = SHIP_POS.clone().add(new THREE.Vector3(0, 0.88 * SHIP_SCALE, -0.58 * SHIP_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
+            spawnPuff(topPos, new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.42, -0.1), 0xbab6cc, 0.75, 1.3);
           }
 
           chicoAnchor.position.lerp(CHICO_SIT_SPOT, dt * 5);
           targetAnchorYaw = yawToUser;
 
-          // Lower pelvis onto the ground & bend both legs 82° straight forward!
-          const sighBreath = Math.sin(elapsed * 1.4);
+          const sighBreath = Math.sin(elapsed * 1.45);
           bodyPos.set(0, -0.14 + 0.012 * sighBreath, 0.04);
           bodyRot.set(0.08 + 0.03 * sighBreath, 0, 0);
 
-          // Boots kicking slowly up & down while waiting!
-          legLRotX = -1.42 + 0.11 * Math.sin(elapsed * 2.6);
-          legRRotX = -1.42 - 0.11 * Math.sin(elapsed * 2.6);
-
-          // Hands resting down near his knees
+          legLRotX = -1.42 + 0.13 * Math.sin(elapsed * 2.8);
+          legRRotX = -1.42 - 0.13 * Math.sin(elapsed * 2.8);
           armLRot.set(-0.55, 0.18, 0.12);
           armRRot.set(-0.55, -0.18, -0.12);
+          tailRotY = 0.16 * Math.sin(elapsed * 1.1);
 
-          // Slow bored tail flick
-          tailRotY = 0.15 * Math.sin(elapsed * 1.1);
-
-          // Glances left... glances right... looks up waiting for something to happen!
           const lookCycle = Math.sin(elapsed * 0.75);
-          const lookSide = Math.abs(lookCycle) > 0.55 ? Math.sign(lookCycle) * 0.28 : 0;
-          headRot.set(0.06 + 0.04 * sighBreath, lookSide, lookSide * -0.12);
+          const lookSide = Math.abs(lookCycle) > 0.5 ? Math.sign(lookCycle) * 0.30 : 0;
+          headRot.set(0.07 + 0.04 * sighBreath, lookSide, lookSide * -0.14);
 
-          // Droopy ears + Half-closed bored eyelids + wandering pupils!
-          earLRotZ = 0.34;
-          earRRotZ = -0.34;
+          earLRotZ = 0.36; earRRotZ = -0.36;
+          bubbleText = Math.sin(elapsed * 1.2) > 0.15 ? "..." : "";
           setTargetExpression({
-            lidDroop: 0.78,
-            browTilt: -0.15,
-            pupilScale: 0.96,
-            pupilX: lookSide * 0.06,
-            pupilY: -0.008,
-            mouthX: 0.82,
-            mouthY: -0.72,
-            blush: 0
+            lidDroop: 0.78, browTilt: -0.18,
+            pupilScale: 0.96, pupilX: lookSide * 0.06, pupilY: -0.008,
+            mouthX: 0.82, mouthY: -0.75, blush: 0
           }, dt);
-        } else {
-          // STANDING / FLOATING EXPRESSIVE POSES ON THE TABLE
-          let dest = CHICO_HOME;
-          if (state.act === "flag") dest = new THREE.Vector3(0.82, 0, -0.18);
-          if (state.act === "rock") dest = new THREE.Vector3(0.55, 0, 0.50);
-          chicoAnchor.position.lerp(dest, dt * 4.5);
-
-          if (state.act === "wave") {
-            armRRot.set(-0.55, -0.1, -0.92 + 0.36 * Math.sin(elapsed * 8.0));
-            headRot.set(-0.05, 0, 0.08 * Math.sin(elapsed * 4.0));
-            setTargetExpression({ pupilScale: 1.08, browY: 0.412, blush: 0.38, mouthX: 1.15, mouthY: 1.05 }, dt);
-          } else if (state.act === "hero") {
-            bodyPos.y = 0.12 + 0.04 * Math.sin(elapsed * 2.2);
-            bodyRot.set(-0.08, -0.22, 0);
-            armLRot.set(-0.95, 0.15, -0.15);
-            armRRot.set(0.2, 0, 0.38);
-            headRot.set(-0.08, 0.20, 0);
-            setTargetExpression({ pupilScale: 1.02, browTilt: 0.26, browY: 0.392, mouthX: 1.08 }, dt);
-          } else if (state.act === "sleep") {
-            bodyPos.y = 0.26 + 0.06 * Math.sin(elapsed * 1.3);
-            bodyRot.set(-0.52, 0.15 * Math.sin(elapsed * 0.6), 0.12 * Math.cos(elapsed * 0.8));
-            legLRotX = 0.28;
-            legRRotX = 0.22;
-            armLRot.set(0.2, 0, -0.2);
-            armRRot.set(0.2, 0, 0.2);
-            forceClosedEyes = 0.96;
-            earLRotZ = 0.18;
-            earRRotZ = -0.18;
-            setTargetExpression({ lidDroop: 0.2, blush: 0.22, mouthX: 0.78, mouthY: 0.8 }, dt);
-          } else if (state.act === "pet") {
-            headRot.set(-0.12, 0, 0.12 * Math.sin(elapsed * 9.0));
-            earLRotZ = 0.22 * Math.sin(elapsed * 24.0);
-            earRRotZ = -0.22 * Math.sin(elapsed * 24.0);
-            forceClosedEyes = 0.95;
-            setTargetExpression({ browY: 0.418, blush: 0.68, mouthX: 1.22, mouthY: 1.12 }, dt);
-          } else if (state.act === "flag") {
-            // Proud astronaut salute next to the flag!
-            armRRot.set(-1.15, -0.35, -0.55);
-            headRot.set(-0.06, 0, 0);
-            setTargetExpression({ pupilScale: 1.1, browY: 0.415, blush: 0.32, mouthX: 1.12 }, dt);
-          } else if (state.act === "rock") {
-            targetAnchorYaw = Math.atan2(rockGroup.position.x - chicoAnchor.position.x, rockGroup.position.z - chicoAnchor.position.z);
-            if (t < 0.35 && joints.RaygunTip_Solid) {
-              armLRot.set(-0.68, 0, 0);
+        } else if (state.act === "zap_target") {
+          // Aim at Slime or Crystal, Zap it, then do Happy Celebration Jump!
+          chicoAnchor.position.lerp(CHICO_HOME, dt * 5);
+          if (t < 0.45) {
+            targetAnchorYaw = Math.atan2(state.zapTargetLocal.x - chicoAnchor.position.x, state.zapTargetLocal.z - chicoAnchor.position.z);
+            armLRot.set(-0.75, 0, 0);
+            if (joints.RaygunTip_Solid) {
               const muz = stageRoot.worldToLocal(joints.RaygunTip_Solid.getWorldPosition(new THREE.Vector3()));
-              const rTarget = rockGroup.position.clone().add(new THREE.Vector3(0, 0.18, 0));
               zapLine.visible = true;
               zapLine.position.copy(muz);
-              zapLine.lookAt(stageRoot.localToWorld(rTarget.clone()));
-              zapLine.scale.set(1, 1, muz.distanceTo(rTarget));
-              zapLine.material.opacity = 1 - t / 0.35;
-            } else if (t > 1.3) {
-              targetAnchorYaw = yawToUser;
+              zapLine.lookAt(stageRoot.localToWorld(state.zapTargetLocal.clone()));
+              zapLine.scale.set(1, 1, muz.distanceTo(state.zapTargetLocal));
+              zapLine.material.opacity = 1 - t / 0.45;
             }
-            // Cute surprised/amazed face at the crystal!
-            setTargetExpression({ pupilScale: 1.24, browY: 0.425, blush: 0.35, mouthX: 0.85, mouthY: 1.2 }, dt);
+            if (Math.abs(t - 0.05) < dt * 0.6) sfx.pew();
+            setTargetExpression({ browTilt: 0.25, browY: 0.39, pupilScale: 1.05 }, dt);
+          } else if (t < 1.9) {
+            if (Math.abs(t - 0.48) < dt * 0.7) sfx.partyFanfare();
+            const jump = Math.abs(Math.sin((t - 0.45) * 6.0)) * 0.24;
+            bodyPos.y = 0.04 + jump;
+            armLRot.set(-2.3, 0, -0.35);
+            armRRot.set(-2.3, 0, 0.35);
+            headRot.set(-0.14, 0, 0.1 * Math.sin(elapsed * 8));
+            bubbleText = "★";
+            setTargetExpression({ happyArcs: true, openMouthScale: 1.0, blush: 0.65, browY: 0.42 }, dt);
+          } else {
+            setAct("wave");
           }
+        } else if (state.act === "party") {
+          // Inspired by chico_celebrate.png: Jumping with joy, arms raised, (^ ^) happy eyes, open :D mouth!
+          chicoAnchor.position.lerp(CHICO_HOME, dt * 5);
+          const hop = Math.abs(Math.sin(elapsed * 5.6)) * 0.22;
+          bodyPos.y = 0.04 + hop;
+          bodyRot.z = Math.sin(elapsed * 5.6) * 0.12;
+          armLRot.set(-2.35 + 0.18 * Math.sin(elapsed * 11), 0, -0.3);
+          armRRot.set(-2.35 - 0.18 * Math.sin(elapsed * 11), 0, 0.3);
+          legLRotX = -0.35 * Math.sin(elapsed * 5.6);
+          legRRotX = 0.35 * Math.sin(elapsed * 5.6);
+          earLRotZ = -0.06; earRRotZ = 0.06;
+          bubbleText = "★";
+          setTargetExpression({ happyArcs: true, openMouthScale: 1.05, blush: 0.68, browY: 0.42 }, dt);
+        } else if (state.act === "wave") {
+          chicoAnchor.position.lerp(CHICO_HOME, dt * 5);
+          armRRot.set(-0.55, -0.1, -0.95 + 0.38 * Math.sin(elapsed * 8.2));
+          headRot.set(-0.05, 0, 0.08 * Math.sin(elapsed * 4.0));
+          setTargetExpression({ pupilScale: 1.08, browY: 0.412, blush: 0.4, mouthX: 1.15, mouthY: 1.05 }, dt);
+        } else if (state.act === "hero") {
+          chicoAnchor.position.lerp(CHICO_HOME, dt * 5);
+          bodyPos.y = 0.14 + 0.05 * Math.sin(elapsed * 2.4);
+          bodyRot.set(-0.08, -0.22, 0);
+          armLRot.set(-0.98, 0.15, -0.15);
+          armRRot.set(0.2, 0, 0.40);
+          headRot.set(-0.08, 0.20, 0);
+          setTargetExpression({ pupilScale: 1.02, browTilt: 0.28, browY: 0.39, mouthX: 1.08 }, dt);
+        } else if (state.act === "pet") {
+          chicoAnchor.position.lerp(CHICO_HOME, dt * 5);
+          headRot.set(-0.12, 0, 0.13 * Math.sin(elapsed * 9.5));
+          earLRotZ = 0.24 * Math.sin(elapsed * 24.0);
+          earRRotZ = -0.24 * Math.sin(elapsed * 24.0);
+          bubbleText = "♥";
+          setTargetExpression({ happyArcs: true, openMouthScale: 0.6, blush: 0.78, browY: 0.42 }, dt);
+        } else if (state.act === "sleep") {
+          chicoAnchor.position.lerp(CHICO_HOME, dt * 5);
+          bodyPos.y = 0.26 + 0.06 * Math.sin(elapsed * 1.4);
+          bodyRot.set(-0.54, 0.16 * Math.sin(elapsed * 0.6), 0.12 * Math.cos(elapsed * 0.8));
+          legLRotX = 0.28; legRRotX = 0.22;
+          armLRot.set(0.2, 0, -0.2); armRRot.set(0.2, 0, 0.2);
+          forceClosedEyes = 0.96;
+          earLRotZ = 0.18; earRRotZ = -0.18;
+          bubbleText = "Zzz";
+          setTargetExpression({ lidDroop: 0.2, blush: 0.25, mouthX: 0.78, mouthY: 0.8 }, dt);
         }
 
-        // Smoothly rotate Chico horizontally & smooth canopy hatch
+        // Update Floating Comic Bubble above Chico's helmet
+        setComicBubble(bubbleText);
+        if (comicSprite.visible) {
+          comicSprite.position.set(
+            chicoAnchor.position.x + 0.28,
+            chicoAnchor.position.y + bodyPos.y + 1.56 + 0.04 * Math.sin(elapsed * 4.0),
+            chicoAnchor.position.z
+          );
+        }
+
+        // Smoothly apply all joint rotations & canopy hatch
         let dYaw = targetAnchorYaw - chicoAnchor.rotation.y;
         while (dYaw > Math.PI) dYaw -= Math.PI * 2;
         while (dYaw < -Math.PI) dYaw += Math.PI * 2;
-        chicoAnchor.rotation.y += dYaw * Math.min(1, dt * 7.5);
+        chicoAnchor.rotation.y += dYaw * Math.min(1, dt * 8.0);
+        chicoAnchor.scale.setScalar(THREE.MathUtils.lerp(chicoAnchor.scale.x, targetAnchorScale, dt * 7.0));
 
-        hatchPivot.rotation.x = THREE.MathUtils.lerp(hatchPivot.rotation.x, targetHatchAngle, dt * 7.0);
+        hatchPivot.rotation.z = THREE.MathUtils.lerp(hatchPivot.rotation.z, targetHatchAngle, dt * 7.5);
 
-        // Apply body & limb transforms smoothly
         if (joints.Float_Body) {
-          joints.Float_Body.position.lerp(bodyPos, dt * 8);
-          joints.Float_Body.rotation.x = THREE.MathUtils.lerp(joints.Float_Body.rotation.x, bodyRot.x, dt * 8);
-          joints.Float_Body.rotation.y = THREE.MathUtils.lerp(joints.Float_Body.rotation.y, bodyRot.y, dt * 8);
-          joints.Float_Body.rotation.z = THREE.MathUtils.lerp(joints.Float_Body.rotation.z, bodyRot.z, dt * 8);
+          joints.Float_Body.position.lerp(bodyPos, dt * 8.5);
+          joints.Float_Body.rotation.set(
+            THREE.MathUtils.lerp(joints.Float_Body.rotation.x, bodyRot.x, dt * 8.5),
+            THREE.MathUtils.lerp(joints.Float_Body.rotation.y, bodyRot.y, dt * 8.5),
+            THREE.MathUtils.lerp(joints.Float_Body.rotation.z, bodyRot.z, dt * 8.5)
+          );
         }
         if (joints.Head_Group) {
-          joints.Head_Group.rotation.x = THREE.MathUtils.lerp(joints.Head_Group.rotation.x, headRot.x, dt * 8);
-          joints.Head_Group.rotation.y = THREE.MathUtils.lerp(joints.Head_Group.rotation.y, headRot.y, dt * 8);
-          joints.Head_Group.rotation.z = THREE.MathUtils.lerp(joints.Head_Group.rotation.z, headRot.z, dt * 8);
+          joints.Head_Group.rotation.set(
+            THREE.MathUtils.lerp(joints.Head_Group.rotation.x, headRot.x, dt * 8.5),
+            THREE.MathUtils.lerp(joints.Head_Group.rotation.y, headRot.y, dt * 8.5),
+            THREE.MathUtils.lerp(joints.Head_Group.rotation.z, headRot.z, dt * 8.5)
+          );
         }
         if (joints.Helmet_Glass && joints.Head_Group) {
           const hr = joints.Helmet_Glass.userData.restPos;
@@ -1878,9 +2016,9 @@
         }
         if (joints.RaygunArm_Group) {
           joints.RaygunArm_Group.rotation.set(
-            THREE.MathUtils.lerp(joints.RaygunArm_Group.rotation.x, armLRot.x, dt * 8),
-            THREE.MathUtils.lerp(joints.RaygunArm_Group.rotation.y, armLRot.y, dt * 8),
-            THREE.MathUtils.lerp(joints.RaygunArm_Group.rotation.z, armLRot.z, dt * 8)
+            THREE.MathUtils.lerp(joints.RaygunArm_Group.rotation.x, armLRot.x, dt * 9),
+            THREE.MathUtils.lerp(joints.RaygunArm_Group.rotation.y, armLRot.y, dt * 9),
+            THREE.MathUtils.lerp(joints.RaygunArm_Group.rotation.z, armLRot.z, dt * 9)
           );
         }
         if (joints.RightArm_Group) {
@@ -1891,18 +2029,18 @@
           );
         }
         if (joints.LeftLeg_Group && joints.RightLeg_Group) {
-          joints.LeftLeg_Group.rotation.x = THREE.MathUtils.lerp(joints.LeftLeg_Group.rotation.x, legLRotX, dt * 8);
-          joints.RightLeg_Group.rotation.x = THREE.MathUtils.lerp(joints.RightLeg_Group.rotation.x, legRRotX, dt * 8);
+          joints.LeftLeg_Group.rotation.x = THREE.MathUtils.lerp(joints.LeftLeg_Group.rotation.x, legLRotX, dt * 9);
+          joints.RightLeg_Group.rotation.x = THREE.MathUtils.lerp(joints.RightLeg_Group.rotation.x, legRRotX, dt * 9);
         }
         if (joints.Tail_Group) {
-          joints.Tail_Group.rotation.set(0.12, tailRotY, 0.08);
+          joints.Tail_Group.rotation.set(0.14, tailRotY, 0.08);
         }
 
-        // Natural Automatic Blinking + Facial Rig
+        // Blinks + Facial Expressions
         state.nextBlink -= dt;
         if (state.nextBlink <= 0) {
           state.blinkTimer = 0.17;
-          state.nextBlink = Math.random() < 0.25 ? 0.30 : 2.4 + Math.random() * 2.4;
+          state.nextBlink = Math.random() < 0.25 ? 0.30 : 2.3 + Math.random() * 2.4;
         }
         let autoBlink = 0;
         if (state.blinkTimer > 0) {
@@ -1911,15 +2049,15 @@
         }
         applyFacialRig(Math.max(autoBlink, forceClosedEyes));
 
-        // Update Cartoon Smoke Puffs
+        // Update Smoke & Sparkle Puffs
         for (let i = smokePuffs.length - 1; i >= 0; i--) {
           const sp = smokePuffs[i];
           sp.age += dt;
           sp.mesh.position.addScaledVector(sp.vel, dt);
           sp.vel.multiplyScalar(0.95);
           const u = sp.age / sp.maxAge;
-          sp.mesh.scale.setScalar(THREE.MathUtils.lerp(0.35, sp.targetScale, u));
-          sp.mesh.material.opacity = Math.max(0, 0.88 * (1 - u * u));
+          sp.mesh.scale.setScalar(THREE.MathUtils.lerp(0.32, sp.targetScale, u));
+          sp.mesh.material.opacity = Math.max(0, 0.9 * (1 - u * u));
           if (sp.age >= sp.maxAge) {
             stageRoot.remove(sp.mesh);
             sp.mesh.material.dispose();
@@ -1989,16 +2127,16 @@
       const ctx = c.getContext("2d");
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, c.width, c.height);
-      ctx.fillStyle = "#18152c";
+      ctx.fillStyle = "#261647";
       for (let r = 0; r < count; r++) {
         for (let col = 0; col < count; col++) {
           if (qr.isDark(r, col)) ctx.fillRect(margin + col * cell, margin + r * cell, cell, cell);
         }
       }
-      ctx.fillStyle = "#18152c";
+      ctx.fillStyle = "#261647";
       ctx.font = "bold 22px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("SpaceChico • AR na Mesa", size / 2, size + 36);
+      ctx.fillText("SpaceChico • Mundo AR", size / 2, size + 36);
       const a = document.createElement("a");
       a.download = "SpaceChico_Mesa_QRCode.png";
       a.href = c.toDataURL("image/png");
