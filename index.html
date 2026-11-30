@@ -685,294 +685,19 @@
     const shipBody = new THREE.Group();
     shipGroup.add(shipBody);
 
-    // 4A. Smooth Teardrop Shuttle Fuselage (LatheGeometry rotated along +Z nose!)
-    const hullPts = [];
-    const N_HULL = 26;
-    for (let i = 0; i <= N_HULL; i++) {
-      const u = i / N_HULL; // 0 = rear turbine (-1.02), 1 = front nose (+1.18)
-      const z = THREE.MathUtils.lerp(-1.02, 1.18, u);
-      // Teardrop curve: blunt rounded nose at u=1, plump around cockpit u=0.45, tapering to rear at u=0
-      const r = 0.52 * Math.sin(Math.pow(u, 0.72) * Math.PI * 0.92 + 0.22);
-      hullPts.push(new THREE.Vector2(Math.max(0.001, r), z));
-    }
-    // Main white fuselage (from rear to nose seam)
-    const fuselageGeo = new THREE.LatheGeometry(hullPts.slice(0, 22), 36);
-    fuselageGeo.rotateX(Math.PI / 2);
-    const fuselage = new THREE.Mesh(fuselageGeo, matShipWhite);
-    fuselage.position.y = 0.44;
-    fuselage.scale.set(1.06, 0.86, 1.0);
-    fuselage.castShadow = true;
-    fuselage.receiveShadow = true;
-    addInkOutline(fuselage, 1.026);
-    shipBody.add(fuselage);
-
-    // Panel Seam Division Rings (Dark groove insets between fuselage segments)
-    const seamNoseRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.53, 0.016, 8, 36).rotateX(Math.PI / 2),
-      matShipDarkPurple
-    );
-    seamNoseRing.position.set(0, 0.44, 0.72);
-    seamNoseRing.scale.set(1.06, 0.86, 1.0);
-    shipBody.add(seamNoseRing);
-
-    const seamMidRing = new THREE.Mesh(
-      new THREE.TorusGeometry(0.54, 0.014, 8, 36).rotateX(Math.PI / 2),
-      matShipDarkPurple
-    );
-    seamMidRing.position.set(0, 0.44, -0.28);
-    seamMidRing.scale.set(1.06, 0.86, 1.0);
-    shipBody.add(seamMidRing);
-
-    // Vibrant Purple Nose Cone (front cap segment with custom battle scars & rivets!)
-    const nosePts = hullPts.slice(20);
-    const noseGeo = new THREE.LatheGeometry(nosePts, 36);
-    noseGeo.rotateX(Math.PI / 2);
-    const noseCone = new THREE.Mesh(noseGeo, matShipPurple);
-    noseCone.position.y = 0.44;
-    noseCone.scale.set(1.07, 0.87, 1.0);
-    noseCone.castShadow = true;
-    addInkOutline(noseCone, 1.03);
-    shipBody.add(noseCone);
-
-    // Stitched Battle Scar (Cross 'X' + suture tick marks on nose cone, 1:1 with reference screenshot!)
-    const scarGroup = new THREE.Group();
-    scarGroup.position.set(0.24, 0.38, 0.96);
-    scarGroup.rotation.set(-0.35, 0.48, -0.22);
-    const scarMat = matShipInk;
-    const scarSlash1 = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.11, 0.006), scarMat);
-    scarSlash1.rotation.z = 0.75;
-    const scarSlash2 = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.11, 0.006), scarMat);
-    scarSlash2.rotation.z = -0.75;
-    scarGroup.add(scarSlash1, scarSlash2);
-    // Suture tick marks
-    [-0.035, 0.0, 0.035].forEach((offset) => {
-      const stitch = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.045, 0.006), scarMat);
-      stitch.position.set(offset * 0.7, offset, 0.002);
-      stitch.rotation.z = 0.15;
-      scarGroup.add(stitch);
+    // 4A. Load Official Blender-Sculpted & Hand-Painted Spaceship (SpaceChico_Ship.glb)
+    let hatchPivot = new THREE.Group();
+    let turbineFan = new THREE.Group();
+    let antennaPivot = new THREE.Group();
+    let joystickLeft = new THREE.Group();
+    let joystickRight = new THREE.Group();
+    let dashAlarmMat = new THREE.MeshStandardMaterial({
+      color: 0x24f2ff, emissive: new THREE.Color(0x24f2ff), emissiveIntensity: 0.9
     });
-    shipBody.add(scarGroup);
-
-    // Top Notch Scar on Nose
-    const scarNotch = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.055, 0.01), scarMat);
-    scarNotch.position.set(0.06, 0.61, 0.92);
-    scarNotch.rotation.set(0.65, 0.18, 0.35);
-    shipBody.add(scarNotch);
-
-    // Nose Seam Rivets (metallic studs encircling the purple-white division)
-    for (let r = 0; r < 9; r++) {
-      const ang = (r / 9) * Math.PI * 1.5 - Math.PI * 0.25;
-      const rx = Math.cos(ang) * 0.54 * 1.06;
-      const ry = 0.44 + Math.sin(ang) * 0.54 * 0.86;
-      if (ry > 0.16) {
-        const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), matShipMetal);
-        rivet.position.set(rx, ry, 0.72);
-        shipBody.add(rivet);
-      }
-    }
-
-    // Battle Scratches on Upper White Fuselage Flank (// dual slashes above cheek vent)
-    for (const [sx, sy, sz, rotZ] of [
-      [-0.34, 0.58, 0.32, 0.45],
-      [-0.36, 0.55, 0.26, 0.48],
-      [0.34, 0.59, 0.22, -0.42]
-    ]) {
-      const scuff = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.08, 0.006), scarMat);
-      scuff.position.set(sx, sy, sz);
-      scuff.rotation.set(-0.2, 0.3, rotZ);
-      shipBody.add(scuff);
-    }
-
-    // Purple Belly Skids / Underbody Bumper
-    const bellySkid = new THREE.Mesh(
-      new THREE.CapsuleGeometry(0.17, 1.45, 8, 20).rotateX(Math.PI / 2),
-      matShipPurple
-    );
-    bellySkid.position.set(0, 0.14, 0.05);
-    bellySkid.scale.set(1.55, 0.58, 1.0);
-    bellySkid.castShadow = true;
-    shipBody.add(bellySkid);
-
-    // 4B. Swept Delta Wings (Left & Right) with Purple Border, White Plate, Seam Cuts & Stepped Cyan LEDs!
-    function buildWing(side) {
-      const wingGrp = new THREE.Group();
-      const shape = new THREE.Shape();
-      shape.moveTo(0, 0.38);
-      shape.lineTo(side * 0.74, -0.02);
-      shape.quadraticCurveTo(side * 0.80, -0.20, side * 0.65, -0.27);
-      shape.lineTo(0, -0.35);
-      shape.closePath();
-
-      const wingGeo = new THREE.ExtrudeGeometry(shape, {
-        depth: 0.075,
-        bevelEnabled: true,
-        bevelThickness: 0.028,
-        bevelSize: 0.032,
-        bevelSegments: 3
-      });
-      wingGeo.rotateX(Math.PI / 2);
-
-      // Bold purple wing rim/base
-      const wingRim = new THREE.Mesh(wingGeo, matShipPurple);
-      wingRim.castShadow = true;
-      wingRim.receiveShadow = true;
-      addInkOutline(wingRim, 1.035);
-      wingGrp.add(wingRim);
-
-      // White inner upper airfoil plate
-      const wingTop = new THREE.Mesh(wingGeo, matShipWhite);
-      wingTop.scale.set(0.87, 0.82, 0.80);
-      wingTop.position.set(side * 0.02, 0.024, 0);
-      wingTop.castShadow = true;
-      wingGrp.add(wingTop);
-
-      // Wing Panel Seam Line across white plate
-      const wingSeam = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.026, 0.012), matShipDarkPurple);
-      wingSeam.position.set(side * 0.32, 0.032, 0.05);
-      wingSeam.rotation.y = side * -0.42;
-      wingGrp.add(wingSeam);
-
-      // Recessed Tech Bay with Inlaid Stepped Cyan LEDs (exact match to reference screenshot!)
-      const bayFrame = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.026, 0.12), matShipDarkPurple);
-      bayFrame.position.set(side * 0.42, 0.035, -0.08);
-      bayFrame.rotation.y = side * -0.42;
-      wingGrp.add(bayFrame);
-
-      // 3 Stepped Energy Bar Segments
-      const ledHeights = [0.032, 0.058, 0.086];
-      for (let s = 0; s < 3; s++) {
-        const ledW = 0.055;
-        const ledL = ledHeights[s];
-        const led = new THREE.Mesh(new THREE.BoxGeometry(ledW, 0.032, ledL), matShipCyan);
-        led.position.set(
-          side * (0.34 + s * 0.075),
-          0.040,
-          -0.08 - (0.086 - ledL) * 0.35
-        );
-        led.rotation.y = side * -0.42;
-        wingGrp.add(led);
-      }
-
-      // Wingtip Navigation Light (Red on Port/Left, Cyan on Starboard/Right)
-      const navLightMat = new THREE.MeshStandardMaterial({
-        color: side < 0 ? 0xff2455 : 0x24ffaa,
-        emissive: new THREE.Color(side < 0 ? 0xff1040 : 0x18e890),
-        emissiveIntensity: 0.95
-      });
-      const navLight = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.05, 6, 8).rotateZ(Math.PI / 2), navLightMat);
-      navLight.position.set(side * 0.74, 0.026, -0.16);
-      navLight.rotation.y = side * -0.35;
-      wingGrp.add(navLight);
-
-      wingGrp.position.set(side * 0.36, 0.34, -0.14);
-      wingGrp.rotation.z = side * -0.10;
-      shipBody.add(wingGrp);
-    }
-    buildWing(-1);
-    buildWing(1);
-
-    // 4C. Side Fuselage Vents with Louvres & Glowing Cyan Indicator Strips
     const shipCyanPanels = [];
-    for (const side of [-1, 1]) {
-      // Front cheek air intake grille
-      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.22), matVentDark);
-      vent.position.set(side * 0.44, 0.35, 0.48);
-      vent.rotation.y = side * 0.46;
-      const ventFrame = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.16, 0.25), matShipPurple);
-      ventFrame.position.set(side * 0.425, 0.35, 0.48);
-      ventFrame.rotation.y = side * 0.46;
-      shipBody.add(ventFrame, vent);
+    let shipLoaded = false;
 
-      // Louvres / Grille Slats inside intake
-      for (let sl = -1; sl <= 1; sl++) {
-        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.012, 0.20), matShipLav);
-        slat.position.set(side * 0.445, 0.35 + sl * 0.038, 0.48);
-        slat.rotation.y = side * 0.46;
-        shipBody.add(slat);
-      }
-
-      // Glowing cyan indicator bars along both fuselage flanks
-      const barPositions = [
-        [side * 0.49, 0.25, 0.42, 0.14, 0.038, 0.35],
-        [side * 0.54, 0.44, 0.02, 0.18, 0.042, 0.05],
-        [side * 0.53, 0.44, -0.22, 0.14, 0.045, -0.1],
-        [side * 0.47, 0.54, -0.45, 0.13, 0.035, -0.22]
-      ];
-      for (const [bx, by, bz, len, h, ry] of barPositions) {
-        const barMat = matShipCyan.clone();
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.04, h, len), barMat);
-        bar.position.set(bx, by, bz);
-        bar.rotation.y = side * ry;
-        shipBody.add(bar);
-        shipCyanPanels.push(barMat);
-      }
-    }
-
-    // 4D. Recessed Cockpit + Riveted Purple Collar + Ribbed Bucket Seat + Radar Screen + Controls!
-    const cockpitCollar = new THREE.Mesh(
-      new THREE.TorusGeometry(0.36, 0.055, 14, 42).rotateX(Math.PI / 2),
-      matShipPurple
-    );
-    cockpitCollar.position.set(0, 0.72, 0.12);
-    cockpitCollar.scale.set(0.95, 1.0, 1.32);
-    cockpitCollar.rotation.x = 0.08;
-    addInkOutline(cockpitCollar, 1.04);
-    shipBody.add(cockpitCollar);
-
-    // 14 Shiny Rivet Studs around the Cockpit Collar
-    for (let rv = 0; rv < 14; rv++) {
-      const theta = (rv / 14) * Math.PI * 2;
-      const crx = Math.cos(theta) * 0.36 * 0.95;
-      const crz = Math.sin(theta) * 0.36 * 1.32;
-      const stud = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), matShipMetal);
-      stud.position.set(crx, 0.73 + Math.sin(theta) * 0.03, 0.12 + crz);
-      shipBody.add(stud);
-    }
-
-    const cockpitWell = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.33, 0.29, 0.26, 28),
-      matVentDark
-    );
-    cockpitWell.position.set(0, 0.59, 0.12);
-    cockpitWell.scale.set(0.92, 1.0, 1.25);
-    shipBody.add(cockpitWell);
-
-    // Ergonomic Pilot Bucket Seat with Horizontal Rib Rolls & Side Bolsters
-    const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.08, 0.26), matShipSeat);
-    seatBase.position.set(0, 0.56, 0.04);
-    // Side Bolsters
-    for (const bSide of [-1, 1]) {
-      const bolster = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.24), matShipLav);
-      bolster.position.set(bSide * 0.14, 0.58, 0.04);
-      shipBody.add(bolster);
-    }
-
-    const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.08), matShipSeat);
-    seatBack.position.set(0, 0.69, -0.09);
-    seatBack.rotation.x = -0.14;
-    shipBody.add(seatBase, seatBack);
-
-    // 3 Padded Cushion Rib Rolls on Backrest
-    for (let rb = -1; rb <= 1; rb++) {
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.042, 0.03), matShipLav);
-      rib.position.set(0, 0.69 + rb * 0.065, -0.055 + rb * 0.01);
-      rib.rotation.x = -0.14;
-      shipBody.add(rib);
-    }
-
-    // Chrome Headrest Posts + Padded Headrest
-    for (const hpSide of [-0.05, 0.05]) {
-      const hPost = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.06, 8), matShipMetal);
-      hPost.position.set(hpSide, 0.81, -0.11);
-      hPost.rotation.x = -0.14;
-      shipBody.add(hPost);
-    }
-    const seatHeadrest = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.07), matShipLav);
-    seatHeadrest.position.set(0, 0.86, -0.125);
-    seatHeadrest.rotation.x = -0.14;
-    shipBody.add(seatHeadrest);
-
-    // Dynamic Cockpit Radar Canvas Display
+    // Dynamic Cockpit Radar Canvas Display (bound onto Radar_Screen inside GLB)
     const radarCanvas = document.createElement("canvas");
     radarCanvas.width = 128; radarCanvas.height = 128;
     const radarCtx = radarCanvas.getContext("2d");
@@ -980,179 +705,74 @@
     radarTex.colorSpace = THREE.SRGBColorSpace;
     let radarSweepAngle = 0;
 
-    // Dashboard Console + Radar Screen + Instrument Dials + Animated Joysticks!
-    const dashBoard = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.13, 0.15), matShipLav);
-    dashBoard.position.set(0, 0.64, 0.36);
-    dashBoard.rotation.x = -0.35;
-    shipBody.add(dashBoard);
+    new GLTFLoader().load("./SpaceChico_Ship.glb", (gltf) => {
+      const shipRoot = gltf.scene;
+      const seenCyanMats = new Set();
 
-    const radarScreenMat = new THREE.MeshBasicMaterial({ map: radarTex });
-    const radarScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.09), radarScreenMat);
-    radarScreen.position.set(0, 0.68, 0.34);
-    radarScreen.rotation.x = -0.35;
-    shipBody.add(radarScreen);
+      shipRoot.traverse((c) => {
+        if (!c.isMesh) return;
 
-    // Flanking Mini Gauges & Switches
-    const gaugeLeftMat = new THREE.MeshBasicMaterial({ color: 0x151228 });
-    const gaugeLeft = new THREE.Mesh(new THREE.CircleGeometry(0.024, 16), gaugeLeftMat);
-    gaugeLeft.position.set(-0.10, 0.68, 0.34);
-    gaugeLeft.rotation.x = -0.35;
-    const gaugeNeedle = new THREE.Mesh(new THREE.PlaneGeometry(0.004, 0.02), new THREE.MeshBasicMaterial({ color: 0x24f2ff }));
-    gaugeNeedle.position.set(0, 0.008, 0.002);
-    gaugeNeedle.rotation.z = 0.55;
-    gaugeLeft.add(gaugeNeedle);
-    shipBody.add(gaugeLeft);
+        if (c.name.includes("Outline")) {
+          c.castShadow = false;
+          c.receiveShadow = false;
+          if (c.material) {
+            c.material.side = THREE.FrontSide;
+            if (c.material.emissiveIntensity !== undefined) c.material.emissiveIntensity = 1.0;
+          }
+          return;
+        }
 
-    const dashAlarmMat = new THREE.MeshStandardMaterial({
-      color: 0x24f2ff, emissive: new THREE.Color(0x24f2ff), emissiveIntensity: 0.9
+        if (c.name.includes("Canopy_Glass")) {
+          c.castShadow = false;
+          c.receiveShadow = false;
+          if (c.material) {
+            c.material.transparent = true;
+            c.material.depthWrite = false;
+            c.material.side = THREE.DoubleSide;
+          }
+          c.renderOrder = 11;
+          return;
+        }
+
+        if (c.name === "Radar_Screen") {
+          c.material = new THREE.MeshBasicMaterial({ map: radarTex, side: THREE.DoubleSide });
+          return;
+        }
+
+        c.castShadow = true;
+        c.receiveShadow = true;
+
+        if (c.name === "Dash_Alarm" && c.material) {
+          c.material = c.material.clone();
+          dashAlarmMat = c.material;
+          return;
+        }
+
+        const m = c.material;
+        if (m && (m.name === "Mat_Ship_Hull" || m.name === "Mat_Ship_Wing" || m.name === "Mat_Ship_Cyan")) {
+          if (!seenCyanMats.has(m)) {
+            seenCyanMats.add(m);
+            shipCyanPanels.push(m);
+          }
+        }
+      });
+
+      shipBody.add(shipRoot);
+
+      hatchPivot = shipRoot.getObjectByName("Canopy_Pivot") || hatchPivot;
+      turbineFan = shipRoot.getObjectByName("Turbine_Fan") || turbineFan;
+      antennaPivot = shipRoot.getObjectByName("Antenna_Pivot") || antennaPivot;
+      joystickLeft = shipRoot.getObjectByName("Joystick_Left") || joystickLeft;
+      joystickRight = shipRoot.getObjectByName("Joystick_Right") || joystickRight;
+
+      const flameAnchor = shipRoot.getObjectByName("Flame_Anchor");
+      if (flameAnchor) {
+        flameGroup.position.set(0, 0, 0);
+        flameAnchor.add(flameGroup);
+      }
+
+      shipLoaded = true;
     });
-    const dashAlarmLamp = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), dashAlarmMat);
-    dashAlarmLamp.position.set(0.10, 0.68, 0.34);
-    shipBody.add(dashAlarmLamp);
-
-    // Two Articulated Joysticks with Corrugated Rubber Boots & Red Ball Grips!
-    const joystickLeft = new THREE.Group();
-    const joystickRight = new THREE.Group();
-    for (const [jg, jx] of [[joystickLeft, -0.11], [joystickRight, 0.11]]) {
-      jg.position.set(jx, 0.64, 0.25);
-
-      // Corrugated rubber bellows boot
-      const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.042, 0.038, 10), matVentDark);
-      boot.position.y = 0.019;
-      jg.add(boot);
-
-      const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.12, 8), matShipMetal);
-      stick.position.y = 0.075;
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), matJoystickKnob);
-      knob.position.y = 0.135;
-      jg.add(stick, knob);
-      shipBody.add(jg);
-    }
-
-    // 4E. Articulated Glass Canopy Bubble Dome (Hinged on far rim -X so it swings UP & CLEAR!)
-    const hatchPivot = new THREE.Group();
-    hatchPivot.position.set(-0.34, 0.74, 0.12);
-    shipBody.add(hatchPivot);
-
-    const canopyFrame = new THREE.Mesh(
-      new THREE.TorusGeometry(0.37, 0.034, 12, 42).rotateX(Math.PI / 2),
-      matShipPurple
-    );
-    canopyFrame.position.set(0.34, 0, 0);
-    canopyFrame.scale.set(0.95, 1.0, 1.32);
-
-    const canopyGlass = new THREE.Mesh(
-      new THREE.SphereGeometry(0.365, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.5),
-      new THREE.MeshStandardMaterial({
-        color: 0xaef6ff,
-        roughness: 0.06,
-        metalness: 0.05,
-        transparent: true,
-        opacity: 0.34,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      })
-    );
-    canopyGlass.position.set(0.34, 0, 0);
-    canopyGlass.scale.set(0.96, 1.48, 1.32); // Roomy for cat ears & helmet!
-    canopyGlass.renderOrder = 11;
-    hatchPivot.add(canopyFrame, canopyGlass);
-
-    // 4F. Twin Top Exhaust Pipes + Springy Antenna + 12-Blade Turbine + Flame!
-    const topChimneyPositions = [[-0.09, 0.75, -0.52], [0.09, 0.73, -0.56]];
-    for (const [cx, cy, cz] of topChimneyPositions) {
-      const chimneyGrp = new THREE.Group();
-      chimneyGrp.position.set(cx, cy, cz);
-      chimneyGrp.rotation.x = -0.35;
-      chimneyGrp.rotation.z = cx < 0 ? 0.12 : -0.12;
-
-      // Base Mounting Collar Flange
-      const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.072, 0.03, 14), matShipDarkPurple);
-      chimneyGrp.add(flange);
-
-      // Main pipe
-      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.22, 14), matShipMetal);
-      pipe.position.y = 0.11;
-      pipe.castShadow = true;
-      chimneyGrp.add(pipe);
-
-      // Mid-tube Clamp Ring with Screw
-      const clampRing = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.009, 8, 16).rotateX(Math.PI / 2), matShipDarkPurple);
-      clampRing.position.y = 0.10;
-      pipe.add(clampRing);
-
-      // Dark interior bore
-      const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.040, 0.04, 12), matVentDark);
-      bore.position.y = 0.21;
-      chimneyGrp.add(bore);
-
-      // Internal Heated Glow Chamber (subtle ember warmth inside!)
-      const heatGlow = new THREE.Mesh(
-        new THREE.CircleGeometry(0.036, 12).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0xff4822 })
-      );
-      heatGlow.position.y = 0.195;
-      chimneyGrp.add(heatGlow);
-
-      shipBody.add(chimneyGrp);
-    }
-
-    // Curved Springy Radio Antenna with Coiled Spring Base
-    const antennaPivot = new THREE.Group();
-    antennaPivot.position.set(-0.08, 0.79, -0.36);
-    shipBody.add(antennaPivot);
-
-    // Coiled Spring Base
-    for (let sp = 0; sp < 4; sp++) {
-      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.006, 6, 14).rotateX(Math.PI / 2), matShipDarkPurple);
-      coil.position.y = sp * 0.016;
-      antennaPivot.add(coil);
-    }
-
-    const antCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0.05, 0),
-      new THREE.Vector3(-0.02, 0.12, -0.02),
-      new THREE.Vector3(0.03, 0.19, -0.04),
-      new THREE.Vector3(0, 0.27, -0.05)
-    ]);
-    const antStem = new THREE.Mesh(new THREE.TubeGeometry(antCurve, 12, 0.010, 8, false), matShipMetal);
-    const antBallMat = new THREE.MeshStandardMaterial({
-      color: 0x8a45ff, emissive: new THREE.Color(0x6a25ea), emissiveIntensity: 0.8
-    });
-    const antBall = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), antBallMat);
-    antBall.position.set(0, 0.28, -0.05);
-    antennaPivot.add(antStem, antBall);
-
-    // Rear Turbine Housing + 12 Aerodynamic Blades + Conical Nose Hub!
-    const turbineHousing = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.29, 0.25, 0.18, 28, 1, false).rotateX(Math.PI / 2),
-      matShipMetal
-    );
-    turbineHousing.position.set(0, 0.44, -0.96);
-    turbineHousing.castShadow = true;
-    const turbineLip = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.038, 12, 32), matShipDarkPurple);
-    turbineLip.position.set(0, 0.44, -1.04);
-    shipBody.add(turbineHousing, turbineLip);
-
-    const turbineFan = new THREE.Group();
-    turbineFan.position.set(0, 0.44, -0.98);
-    shipBody.add(turbineFan);
-
-    // Aerodynamic Bullet Cone Hub
-    const fanHub = new THREE.Mesh(
-      new THREE.ConeGeometry(0.08, 0.14, 16).rotateX(-Math.PI / 2),
-      matShipPurple
-    );
-    turbineFan.add(fanHub);
-
-    // 12 Aerodynamic Turbine Blades with pitch angle
-    for (let b = 0; b < 12; b++) {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.22, 0.016), matShipLav);
-      const ang = (b / 12) * Math.PI * 2;
-      blade.position.set(Math.cos(ang) * 0.14, Math.sin(ang) * 0.14, 0);
-      blade.rotation.z = ang + 0.48; // Pitch angle
-      turbineFan.add(blade);
-    }
 
     // Vibrant Multi-Layer Toon Rocket Flame
     const flameGroup = new THREE.Group();
@@ -2686,7 +2306,7 @@
               flameGroup.scale.set(0.85 + 0.2 * Math.sin(t * 42), 0.85 + 0.2 * Math.cos(t * 42), Math.max(0.2, fScale));
 
               if (Math.random() < 0.3) {
-                const pipeWorld = SHIP_POS.clone().add(new THREE.Vector3(0, 0.86 * SHIP_SCALE, -0.58 * SHIP_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
+                const pipeWorld = SHIP_POS.clone().add(new THREE.Vector3(0, 1.12 * SHIP_SCALE, -0.54 * SHIP_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
                 spawnPuff(pipeWorld, new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.55, -0.35), 0xeae6f8, 0.85, 1.0);
               }
             }
@@ -2727,7 +2347,7 @@
                 dashAlarmMat.color.setHex(0xff3b5c);
                 dashAlarmMat.emissive.setHex(0x881122);
                 const rearPos = SHIP_POS.clone().add(new THREE.Vector3(0, 0.44 * SHIP_SCALE, -1.12 * SHIP_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
-                const topPos = SHIP_POS.clone().add(new THREE.Vector3(0, 0.88 * SHIP_SCALE, -0.58 * SHIP_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
+                const topPos = SHIP_POS.clone().add(new THREE.Vector3(0, 1.12 * SHIP_SCALE, -0.54 * SHIP_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
                 for (let k = 0; k < 10; k++) {
                   spawnPuff(rearPos, new THREE.Vector3((Math.random() - 0.5) * 0.9, 0.45 + Math.random() * 0.55, -0.5 - Math.random() * 0.7), 0x8d88a2, 1.35, 1.5);
                 }
@@ -2766,7 +2386,7 @@
           // SITTING FLAT ON THE TABLE/FLOOR WAITING FOR SOMETHING TO HAPPEN!
           targetHatchAngle = 1.18;
           if (Math.random() < 0.022) {
-            const topPos = SHIP_POS.clone().add(new THREE.Vector3(0, 0.88 * SHIP_SCALE, -0.58 * SHIP_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
+            const topPos = SHIP_POS.clone().add(new THREE.Vector3(0, 1.12 * SHIP_SCALE, -0.54 * SHIP_SCALE).applyAxisAngle(new THREE.Vector3(0, 1, 0), SHIP_YAW));
             spawnPuff(topPos, new THREE.Vector3((Math.random() - 0.5) * 0.15, 0.42, -0.1), 0xbab6cc, 0.75, 1.3);
           }
 
