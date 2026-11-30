@@ -191,6 +191,12 @@
       border-color: rgba(255, 255, 255, 0.5);
     }
 
+    .chip-btn.warn {
+      border-color: #ffcf5c;
+      background: rgba(110, 72, 18, 0.85);
+      color: #fff4cc;
+    }
+
     /* Placement Prompt */
     #placeBanner {
       position: absolute;
@@ -241,44 +247,6 @@
     }
 
     .status-toast.hidden { opacity: 0; }
-
-    .walk-pill {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      background: var(--bg-card);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1.5px solid rgba(36, 242, 255, 0.45);
-      border-radius: 999px;
-      pointer-events: auto;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-      animation: pulsePill 2.5s infinite ease-in-out;
-    }
-
-    @keyframes pulsePill {
-      0%, 100% { border-color: rgba(36, 242, 255, 0.45); }
-      50% { border-color: rgba(132, 82, 255, 0.7); }
-    }
-
-    .walk-btn {
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.12);
-      color: #fff;
-      padding: 5px 9px;
-      border-radius: 999px;
-      font-size: 0.71rem;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.15s ease, transform 0.1s ease;
-    }
-
-    .walk-btn:active {
-      background: linear-gradient(135deg, #7d4dff, #22d6eb);
-      transform: scale(0.94);
-    }
 
     .controls-row {
       display: flex;
@@ -410,8 +378,9 @@
       <div class="mascot-badge">🚀</div>
       <h1>SpaceChico • AR na Superfície</h1>
       <p>Coloque o SpaceChico e a nave oficial do jogo direto em uma <strong>superfície plana</strong> (mesa ou chão), toque na nave para vê-lo tentar decolar e tire fotos!</p>
-      <button class="primary-start-btn" id="btnStartMainAr" type="button">📍 Iniciar AR e Ancorar na Superfície</button>
-      <div style="font-size:0.80rem; color:#7ff7ff; margin-bottom:12px; font-weight:600;">✨ Permite ancorar no chão/mesa e andar em volta em 360°!</div>
+      <button class="primary-start-btn" id="btnStartMainAr" type="button">🧭 Iniciar AR com Giroscópio 360°</button>
+      <div style="font-size:0.80rem; color:#7ff7ff; margin-bottom:12px; font-weight:600;">✨ Ancore na mesa/chão e mova o celular ao redor em 360° com o giroscópio!</div>
+      <button class="secondary-start-btn" id="btnStartXrSlam" type="button" style="display:none;">🏃 Modo Sala ARCore (6DoF)</button>
       <button class="secondary-start-btn" id="btnStart3D" type="button">🌈 Ver em 3D Studio (sem câmera)</button>
     </div>
 
@@ -419,10 +388,12 @@
     <header class="top-bar" id="topBar">
       <div class="top-group">
         <button class="chip-btn" id="btnMove" style="display:none;">📍 Mover</button>
+        <button class="chip-btn" id="btnRecenter" style="display:none;">🎯 Centralizar</button>
         <button class="chip-btn" id="btnScale">🔍 1x</button>
       </div>
 
       <div class="top-group">
+        <button class="chip-btn warn" id="btnEnableGyro" style="display:none;">🧭 Ativar Giro</button>
         <button class="chip-btn" id="btnSound">🔇</button>
         <button class="chip-btn" id="btnQr">QR</button>
       </div>
@@ -437,15 +408,6 @@
     <!-- Bottom Pose Strip + Shutter -->
     <div class="bottom-bar" id="bottomBar">
       <div class="status-toast hidden" id="toast"></div>
-
-      <!-- 360 Walk & Orbit Controls for Camera AR -->
-      <div class="walk-pill" id="walkPill" style="display:none;">
-        <button class="walk-btn" id="btnWalkLeft" type="button">↶ Girar E</button>
-        <button class="walk-btn" id="btnWalkNear" type="button">🔍 Perto</button>
-        <span style="font-size:0.72rem; color:#24f2ff; font-weight:800; padding:0 2px;">🚶 Andar 360°</span>
-        <button class="walk-btn" id="btnWalkFar" type="button">🔎 Longe</button>
-        <button class="walk-btn" id="btnWalkRight" type="button">↷ Girar D</button>
-      </div>
 
       <div class="controls-row" id="controlsRow" style="display:none;">
         <div class="pose-strip">
@@ -1518,6 +1480,7 @@
     // 6. LOAD EXPRESSIVE SPACECHICO + 3D EYELIDS, HAPPY ARCS, MOUTH & BLUSH!
     // =========================================================================
     const CHICO_HOME = new THREE.Vector3(1.14, 0.0, 0.46); // Standing right by the ship's rear-right wing just like screenshot!
+    const CHICO_HOME_YAW = -0.18;
     const CHICO_SIT_SPOT = new THREE.Vector3(1.02, 0.0, 0.88);
 
     const chicoAnchor = new THREE.Group();
@@ -1717,35 +1680,70 @@
     });
 
     // =========================================================================
-    // 8. TRUE 6DoF ANCHORED AR (WEBXR HARDWARE SLAM + 360° WALK ORBIT FALLBACK)
+    // 8. TRUE 360° GYROSCOPE ARBITRARY ORBIT + OPTIONAL WEBXR HARDWARE SLAM
     // =========================================================================
     let mediaStream = null;
     let xrSession = null;
     let hitTestSource = null;
+    let lastXrHit = null;
+    let xrAnchor = null;
 
-    // 6DoF Camera Walk & Orbit State (enables walking 360° around the anchored diorama on any device!)
-    let camWalkAngle = 0;
-    let camWalkRadius = 1.65;
-    let camWalkHeight = 0.65;
-    let lastStepTime = 0;
-
+    const Y_AXIS = new THREE.Vector3(0, 1, 0);
+    const X_AXIS = new THREE.Vector3(1, 0, 0);
     const zee = new THREE.Vector3(0, 0, 1);
     const imuEuler = new THREE.Euler();
     const imuQ0 = new THREE.Quaternion();
     const imuQ1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
     const rawImuQuat = new THREE.Quaternion();
     const calibImuQuat = new THREE.Quaternion();
-    const targetImuQuat = new THREE.Quaternion();
+    const worldImuQuat = new THREE.Quaternion();
+    const smoothedImuQuat = new THREE.Quaternion();
+    const extraYawQuat = new THREE.Quaternion();
+    const qCam = new THREE.Quaternion();
+    const qSensorTmp = new THREE.Quaternion();
+    const calibFwdTmp = new THREE.Vector3();
+    const fwdVec = new THREE.Vector3();
+    const orbitFwd = new THREE.Vector3();
+    const desiredCamPos = new THREE.Vector3();
+    const panOffset = new THREE.Vector3();
+    const preAnchorCamPos = new THREE.Vector3();
+    const panRight = new THREE.Vector3();
+    const panForward = new THREE.Vector3();
+
     let hasImu = false;
+    let hasStandardOrient = false;
     let needsImuCalib = true;
+    let imuInitialized = false;
+    let gyroPermDenied = false;
+    let genericSensor = null;
+
     let manualYaw = 0;
     let manualPitch = -0.45;
+    let manualOrbitYaw = 0;
+    let camOrbitDist = 1.35;
+    let pinchDistStart = 1.35;
+    let anchorBlend = 1.0;
+    let justAnchoredUntil = 0;
 
-    window.addEventListener("deviceorientation", (e) => {
-      if (e.alpha == null || e.beta == null || e.gamma == null) return;
-      const a = THREE.MathUtils.degToRad(e.alpha);
-      const b = THREE.MathUtils.degToRad(e.beta);
-      const g = THREE.MathUtils.degToRad(e.gamma);
+    function calibrateGyroHeading() {
+      calibFwdTmp.set(0, 0, -1).applyQuaternion(rawImuQuat);
+      if (Math.hypot(calibFwdTmp.x, calibFwdTmp.z) <= 0.12) {
+        // Fallback when phone is held flat facing straight down at a desk
+        calibFwdTmp.set(0, 1, 0).applyQuaternion(rawImuQuat);
+      }
+      if (Math.hypot(calibFwdTmp.x, calibFwdTmp.z) > 0.05) {
+        calibImuQuat.setFromAxisAngle(Y_AXIS, Math.atan2(calibFwdTmp.x, -calibFwdTmp.z));
+      } else {
+        calibImuQuat.identity();
+      }
+      needsImuCalib = false;
+    }
+
+    function ingestEulerOrientation(alphaDeg, betaDeg, gammaDeg) {
+      if (!Number.isFinite(alphaDeg) || !Number.isFinite(betaDeg) || !Number.isFinite(gammaDeg)) return;
+      const a = THREE.MathUtils.degToRad(alphaDeg);
+      const b = THREE.MathUtils.degToRad(betaDeg);
+      const g = THREE.MathUtils.degToRad(gammaDeg);
       const orient = THREE.MathUtils.degToRad(window.screen?.orientation?.angle || window.orientation || 0);
 
       imuEuler.set(b, a, -g, "YXZ");
@@ -1753,52 +1751,103 @@
       rawImuQuat.multiply(imuQ1);
       rawImuQuat.multiply(imuQ0.setFromAxisAngle(zee, -orient));
 
-      if (needsImuCalib) {
-        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(rawImuQuat);
-        if (Math.hypot(fwd.x, fwd.z) > 0.12) {
-          calibImuQuat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(fwd.x, -fwd.z));
-          needsImuCalib = false;
-        }
+      if (needsImuCalib) calibrateGyroHeading();
+      worldImuQuat.copy(calibImuQuat).multiply(rawImuQuat);
+      if (!imuInitialized) {
+        smoothedImuQuat.copy(worldImuQuat);
+        imuInitialized = true;
       }
       hasImu = true;
-    });
+      document.getElementById("btnEnableGyro").style.display = "none";
+    }
 
-    // Pedometer step detection: translates the camera when the user takes physical steps with their phone!
-    window.addEventListener("devicemotion", (e) => {
-      if (!state.anchored || state.mode !== "cam-ar") return;
-      const acc = e.acceleration || e.accelerationIncludingGravity;
-      if (!acc) return;
-      const mag = Math.hypot(acc.x || 0, (acc.y || 0) - 9.8, acc.z || 0);
-      if (mag > 2.2 && performance.now() - lastStepTime > 340) {
-        lastStepTime = performance.now();
-        // If walking forward/back, adjust orbit radius slightly
-        camWalkRadius = THREE.MathUtils.clamp(camWalkRadius - 0.12, 0.7, 3.8);
+    window.addEventListener("deviceorientation", (e) => {
+      if (e.alpha == null || e.beta == null || e.gamma == null) return;
+      hasStandardOrient = true;
+      ingestEulerOrientation(e.alpha, e.beta, e.gamma);
+    }, true);
+
+    window.addEventListener("deviceorientationabsolute", (e) => {
+      if (hasStandardOrient || e.alpha == null || e.beta == null || e.gamma == null) return;
+      ingestEulerOrientation(e.alpha, e.beta, e.gamma);
+    }, true);
+
+    function tryStartGenericOrientationSensor() {
+      if (hasImu || genericSensor) return;
+      const SensorCtor = window.RelativeOrientationSensor || window.AbsoluteOrientationSensor;
+      if (!SensorCtor) return;
+      try {
+        genericSensor = new SensorCtor({ frequency: 60, referenceFrame: "screen" });
+        genericSensor.addEventListener("reading", () => {
+          if (hasStandardOrient || !genericSensor.quaternion) return;
+          qSensorTmp.fromArray(genericSensor.quaternion);
+          rawImuQuat.setFromAxisAngle(X_AXIS, -Math.PI / 2).multiply(qSensorTmp);
+          if (needsImuCalib) calibrateGyroHeading();
+          worldImuQuat.copy(calibImuQuat).multiply(rawImuQuat);
+          if (!imuInitialized) {
+            smoothedImuQuat.copy(worldImuQuat);
+            imuInitialized = true;
+          }
+          hasImu = true;
+          document.getElementById("btnEnableGyro").style.display = "none";
+        });
+        genericSensor.addEventListener("error", () => { genericSensor = null; });
+        genericSensor.start();
+      } catch (_) {
+        genericSensor = null;
       }
-    });
+    }
 
-    // Smart AR Launcher: Automatically starts WebXR 6DoF SLAM if available, or Camera AR with 360° Walk
+    async function requestGyroPermission() {
+      const requests = [];
+      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+        requests.push(DeviceOrientationEvent.requestPermission());
+      }
+      if (requests.length === 0) return true;
+      const results = await Promise.allSettled(requests);
+      const granted = results.every((r) => r.status === "fulfilled" && r.value === "granted");
+      gyroPermDenied = !granted;
+      return granted;
+    }
+
+    if (navigator.xr && navigator.xr.isSessionSupported) {
+      navigator.xr.isSessionSupported("immersive-ar").then((ok) => {
+        if (ok) document.getElementById("btnStartXrSlam").style.display = "inline-block";
+      }).catch(() => {});
+    }
+
+    // Primary Gyroscope 360° AR Launcher (requests iOS gyro permission synchronously BEFORE camera!)
     document.getElementById("btnStartMainAr").addEventListener("click", async () => {
       sfx.unlock();
-      if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-        DeviceOrientationEvent.requestPermission().catch(() => {});
-      }
-      if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
-        DeviceMotionEvent.requestPermission().catch(() => {});
-      }
-
-      // 1. Try Hardware WebXR 6DoF SLAM (ARCore / ARKit WebXR)
-      if (navigator.xr && navigator.xr.isSessionSupported) {
-        try {
-          const supported = await navigator.xr.isSessionSupported("immersive-ar");
-          if (supported) {
-            await startWebXrSession();
-            return;
-          }
-        } catch (_) {}
-      }
-
-      // 2. Fallback to Camera AR with Fixed Surface Anchoring + 360° Walk Orbit
+      await requestGyroPermission();
+      tryStartGenericOrientationSensor();
       await startCameraAr();
+
+      setTimeout(() => {
+        if (state.mode === "cam-ar" && !hasImu && ("ontouchstart" in window || navigator.maxTouchPoints > 0)) {
+          document.getElementById("btnEnableGyro").style.display = "inline-flex";
+          if (gyroPermDenied) {
+            showToast("Toque em '🧭 Ativar Giro' no topo para usar o giroscópio!", 4200);
+          }
+        }
+      }, 1200);
+    });
+
+    document.getElementById("btnStartXrSlam").addEventListener("click", async () => {
+      sfx.unlock();
+      await startWebXrSession();
+    });
+
+    document.getElementById("btnEnableGyro").addEventListener("click", async () => {
+      sfx.unlock();
+      const ok = await requestGyroPermission();
+      needsImuCalib = true;
+      tryStartGenericOrientationSensor();
+      if (ok) {
+        showToast("🧭 Giroscópio ativado! Mova o celular ao redor!", 2800);
+      } else {
+        showToast("⚠️ Permita 'Movimento e Orientação' nos Ajustes do navegador (ou arraste a tela).", 4200);
+      }
     });
 
     async function startWebXrSession() {
@@ -1829,6 +1878,8 @@
         state.mode = "xr-ar";
         state.anchored = false;
         stageRoot.visible = false;
+        lastXrHit = null;
+        xrAnchor = null;
 
         document.getElementById("startScreen").classList.add("hidden");
         placeBanner.classList.add("show");
@@ -1840,6 +1891,8 @@
         });
         xrSession.addEventListener("end", () => {
           hitTestSource = null;
+          lastXrHit = null;
+          xrAnchor = null;
           xrSession = null;
           document.body.classList.remove("xr-active");
           enterStudioMode();
@@ -1866,6 +1919,9 @@
 
         camera.position.set(0, 0.56, 0);
         needsImuCalib = true;
+        imuInitialized = false;
+        manualOrbitYaw = 0;
+        panOffset.set(0, 0, 0);
         reticle.matrixAutoUpdate = true;
 
         state.mode = "cam-ar";
@@ -1875,7 +1931,7 @@
         document.getElementById("startScreen").classList.add("hidden");
         placeBanner.classList.add("show");
         placeTitle.textContent = "Aponte para a superfície plana";
-        placeDesc.textContent = "Mire na mesa ou chão e toque para ANCORAR o cenário!";
+        placeDesc.textContent = "Mire na mesa ou chão e toque para ANCORAR e girar em volta!";
       } catch (err) {
         enterStudioMode();
         showToast("Câmera indisponível — abrindo Cenário 3D Studio!");
@@ -1902,7 +1958,9 @@
       stageRoot.scale.setScalar(1.0);
       stageRoot.visible = true;
       state.anchored = true;
-      document.getElementById("walkPill").style.display = "none";
+      document.getElementById("btnMove").style.display = "none";
+      document.getElementById("btnRecenter").style.display = "none";
+      document.getElementById("btnEnableGyro").style.display = "none";
       document.getElementById("controlsRow").style.display = "flex";
       setAct("wave");
     }
@@ -1914,18 +1972,43 @@
 
     function anchorDiorama() {
       if (!reticle.visible) return;
+      justAnchoredUntil = performance.now() + 380;
+
       if (state.mode === "xr-ar") {
         stageRoot.position.setFromMatrixPosition(reticle.matrix);
         const actCam = renderer.xr.getCamera();
         const camPos = new THREE.Vector3().setFromMatrixPosition(actCam.matrixWorld);
         stageRoot.rotation.set(0, Math.atan2(camPos.x - stageRoot.position.x, camPos.z - stageRoot.position.z), 0);
+
+        if (lastXrHit && typeof lastXrHit.createAnchor === "function") {
+          const oldAnchor = xrAnchor;
+          lastXrHit.createAnchor().then((anchor) => {
+            xrAnchor = anchor;
+            if (oldAnchor && typeof oldAnchor.delete === "function") {
+              try { oldAnchor.delete(); } catch (_) {}
+            }
+          }).catch(() => {});
+        }
+        document.getElementById("btnRecenter").style.display = "none";
+        showToast("📍 Ancorado no espaço! Caminhe livremente ao redor do Chico e da nave! 🚀", 5200);
       } else {
+        preAnchorCamPos.copy(camera.position);
         stageRoot.position.copy(reticle.position);
         stageRoot.rotation.set(0, Math.atan2(camera.position.x - stageRoot.position.x, camera.position.z - stageRoot.position.z), 0);
-        // Calibrate walk orbit around the anchored position
-        camWalkAngle = 0;
-        camWalkRadius = 1.65;
-        camWalkHeight = 0.65;
+
+        const rawDist = camera.position.distanceTo(stageRoot.position);
+        camOrbitDist = THREE.MathUtils.clamp(rawDist, 0.65, 2.5);
+        anchorBlend = Math.abs(rawDist - camOrbitDist) < 0.02 ? 1.0 : 0.0;
+        manualOrbitYaw = 0;
+        panOffset.set(0, 0, 0);
+
+        document.getElementById("btnRecenter").style.display = "inline-flex";
+        showToast(
+          hasImu
+            ? "🧭 Ancorado! Mova e gire o celular ao redor para explorar em 360°! 🚀"
+            : "📍 Ancorado! Arraste a tela para girar em 360° ou dê pinça para aproximar! 🚀",
+          5200
+        );
       }
 
       stageRoot.scale.setScalar(state.arScale);
@@ -1937,14 +2020,6 @@
       document.getElementById("btnMove").style.display = "inline-flex";
       document.getElementById("controlsRow").style.display = "flex";
 
-      if (state.mode === "cam-ar") {
-        document.getElementById("walkPill").style.display = "flex";
-        showToast("📍 Ancorado! Use os botões abaixo ou deslize a tela para ANDAR EM VOLTA em 360°! 🚀", 5200);
-      } else {
-        document.getElementById("walkPill").style.display = "none";
-        showToast("📍 Ancorado na superfície! Você pode andar fisicamente em volta do Chico e da nave! 🚶✨", 5200);
-      }
-
       sfx.hop();
       setAct("wave");
     }
@@ -1952,29 +2027,29 @@
     // Top Bar Buttons
     document.getElementById("btnMove").addEventListener("click", () => {
       if (state.mode !== "cam-ar" && state.mode !== "xr-ar") return;
+      if (xrAnchor && typeof xrAnchor.delete === "function") {
+        try { xrAnchor.delete(); } catch (_) {}
+      }
+      xrAnchor = null;
       state.anchored = false;
       stageRoot.visible = false;
-      document.getElementById("walkPill").style.display = "none";
+      document.getElementById("btnRecenter").style.display = "none";
       document.getElementById("controlsRow").style.display = "none";
       placeBanner.classList.add("show");
     });
 
-    // 360 Walk & Orbit Buttons for Camera AR
-    document.getElementById("btnWalkLeft").addEventListener("click", () => {
-      camWalkAngle += 0.35;
+    document.getElementById("btnRecenter").addEventListener("click", () => {
+      if (state.mode !== "cam-ar" || !state.anchored) return;
       sfx.hop();
-    });
-    document.getElementById("btnWalkRight").addEventListener("click", () => {
-      camWalkAngle -= 0.35;
-      sfx.hop();
-    });
-    document.getElementById("btnWalkNear").addEventListener("click", () => {
-      camWalkRadius = THREE.MathUtils.clamp(camWalkRadius - 0.25, 0.65, 4.0);
-      sfx.hop();
-    });
-    document.getElementById("btnWalkFar").addEventListener("click", () => {
-      camWalkRadius = THREE.MathUtils.clamp(camWalkRadius + 0.25, 0.65, 4.0);
-      sfx.hop();
+      if (hasImu) {
+        calibrateGyroHeading();
+        worldImuQuat.copy(calibImuQuat).multiply(rawImuQuat);
+        smoothedImuQuat.copy(worldImuQuat);
+      }
+      manualOrbitYaw = 0;
+      panOffset.set(0, 0, 0);
+      stageRoot.rotation.set(0, 0, 0);
+      showToast("🎯 Visão centralizada na frente do cenário!", 2400);
     });
 
     const btnScale = document.getElementById("btnScale");
@@ -1997,6 +2072,7 @@
     const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const activeTouches = new Map();
     let pinchDist0 = 0, pinchScale0 = 0.22;
+    let pinchMidX = 0, pinchMidY = 0;
     let downPt = { x: 0, y: 0, t: 0 };
 
     window.addEventListener("pointerdown", (e) => {
@@ -2006,11 +2082,14 @@
         const pts = Array.from(activeTouches.values());
         pinchDist0 = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         pinchScale0 = state.arScale;
+        pinchDistStart = camOrbitDist;
+        pinchMidX = (pts[0].x + pts[1].x) * 0.5;
+        pinchMidY = (pts[0].y + pts[1].y) * 0.5;
         return;
       }
 
       if (!state.anchored) {
-        if ((state.mode === "cam-ar" || state.mode === "xr-ar") && reticle.visible) {
+        if (state.mode === "cam-ar" && reticle.visible) {
           anchorDiorama();
         }
         return;
@@ -2019,31 +2098,63 @@
     });
 
     window.addEventListener("pointermove", (e) => {
-      if (activeTouches.has(e.pointerId)) {
+      const prev = activeTouches.get(e.pointerId);
+      const dx = prev ? (e.clientX - prev.x) : 0;
+      const dy = prev ? (e.clientY - prev.y) : 0;
+      if (prev) {
         activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
       }
       if (activeTouches.size === 2 && (state.mode === "cam-ar" || state.mode === "xr-ar") && state.anchored && pinchDist0 > 10) {
         const pts = Array.from(activeTouches.values());
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-        state.arScale = THREE.MathUtils.clamp(pinchScale0 * (dist / pinchDist0), 0.10, 0.90);
-        stageRoot.scale.setScalar(state.arScale);
+        const midX = (pts[0].x + pts[1].x) * 0.5;
+        const midY = (pts[0].y + pts[1].y) * 0.5;
+        const ratio = dist / pinchDist0;
+
+        if (state.mode === "cam-ar") {
+          camOrbitDist = THREE.MathUtils.clamp(pinchDistStart / ratio, 0.42, 3.4);
+          const mdx = midX - pinchMidX;
+          const mdy = midY - pinchMidY;
+          pinchMidX = midX;
+          pinchMidY = midY;
+          panForward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+          panForward.y = 0;
+          if (panForward.lengthSq() > 1e-4) panForward.normalize();
+          else panForward.set(0, 0, -1);
+          panRight.crossVectors(panForward, Y_AXIS).normalize();
+          const panScale = 0.0022 * camOrbitDist;
+          panOffset.addScaledVector(panRight, -mdx * panScale);
+          panOffset.addScaledVector(panForward, mdy * panScale);
+          if (panOffset.length() > 1.2) panOffset.setLength(1.2);
+        } else {
+          state.arScale = THREE.MathUtils.clamp(pinchScale0 * ratio, 0.10, 0.90);
+          stageRoot.scale.setScalar(state.arScale);
+        }
         return;
       }
-      // When anchored in Camera AR, dragging on the screen smoothly orbits/walks around the diorama!
-      if (state.mode === "cam-ar" && state.anchored && activeTouches.size === 1) {
-        camWalkAngle -= e.movementX * 0.006;
-        camWalkHeight = THREE.MathUtils.clamp(camWalkHeight - e.movementY * 0.003, 0.18, 2.2);
-        return;
-      }
-      if (state.mode === "cam-ar" && !state.anchored && !hasImu && activeTouches.size === 1) {
-        manualYaw -= e.movementX * 0.004;
-        manualPitch = THREE.MathUtils.clamp(manualPitch - e.movementY * 0.004, -1.2, -0.08);
+
+      if (state.mode === "cam-ar" && activeTouches.size === 1) {
+        if (!state.anchored) {
+          if (!hasImu) {
+            manualYaw -= dx * 0.004;
+            manualPitch = THREE.MathUtils.clamp(manualPitch - dy * 0.004, -1.45, -0.08);
+          }
+          return;
+        }
+        if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 8) {
+          // Additive horizontal spin complementing real-time gyroscope
+          manualOrbitYaw -= dx * 0.0055;
+          if (!hasImu) {
+            manualPitch = THREE.MathUtils.clamp(manualPitch - dy * 0.004, -1.45, -0.10);
+          }
+        }
       }
     });
 
     window.addEventListener("pointerup", (e) => {
       activeTouches.delete(e.pointerId);
       if (!state.anchored || !chicoLoaded) return;
+      if (performance.now() < justAnchoredUntil) return;
       if (Math.hypot(e.clientX - downPt.x, e.clientY - downPt.y) > 14 || performance.now() - downPt.t > 420) return;
 
       sfx.unlock();
@@ -2118,7 +2229,8 @@
         return;
       }
 
-      // 3. Tapped flat surface around them -> Toss colorful celebratory sparks where you tapped so Chico zaps & cheers!
+      // 7. Tapped flat surface around them -> Toss colorful celebratory sparks where you tapped so Chico zaps & cheers!
+      groundPlane.constant = -stageRoot.position.y;
       const hitPt = new THREE.Vector3();
       if (raycaster.ray.intersectPlane(groundPlane, hitPt)) {
         const localHit = stageRoot.worldToLocal(hitPt.clone());
@@ -2290,32 +2402,49 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
 
-      // 1. Flat Surface Hit-Test / Reticle
-      if (state.mode === "xr-ar" && frame && hitTestSource && !state.anchored) {
+      // 1. Flat Surface Hit-Test / Reticle & Real-Time Gyroscope Spherical Orbit
+      if (state.mode === "xr-ar" && frame) {
         const refSpace = renderer.xr.getReferenceSpace();
-        const hits = frame.getHitTestResults(hitTestSource);
-        if (hits.length > 0) {
-          const pose = hits[0].getPose(refSpace);
-          if (pose) {
-            reticle.visible = true;
-            reticle.matrix.fromArray(pose.transform.matrix);
+        if (!state.anchored && hitTestSource) {
+          const hits = frame.getHitTestResults(hitTestSource);
+          if (hits.length > 0) {
+            lastXrHit = hits[0];
+            const pose = hits[0].getPose(refSpace);
+            if (pose) {
+              reticle.visible = true;
+              reticle.matrix.fromArray(pose.transform.matrix);
+            }
+          } else {
+            lastXrHit = null;
+            reticle.visible = false;
           }
-        } else {
-          reticle.visible = false;
+        } else if (state.anchored && xrAnchor) {
+          const aPose = frame.getPose(xrAnchor.anchorSpace, refSpace);
+          if (aPose) {
+            stageRoot.position.set(aPose.transform.position.x, aPose.transform.position.y, aPose.transform.position.z);
+          }
         }
       } else if (state.mode === "cam-ar") {
-        if (!state.anchored) {
-          if (hasImu) {
-            targetImuQuat.copy(calibImuQuat).multiply(rawImuQuat);
-            camera.quaternion.slerp(targetImuQuat, 0.24);
+        if (hasImu) {
+          worldImuQuat.copy(calibImuQuat).multiply(rawImuQuat);
+          smoothedImuQuat.slerp(worldImuQuat, 1 - Math.exp(-20 * dt));
+          if (manualOrbitYaw !== 0) {
+            extraYawQuat.setFromAxisAngle(Y_AXIS, manualOrbitYaw);
+            qCam.copy(extraYawQuat).multiply(smoothedImuQuat);
           } else {
-            imuEuler.set(manualPitch, manualYaw, 0, "YXZ");
-            targetImuQuat.setFromEuler(imuEuler);
-            camera.quaternion.slerp(targetImuQuat, 0.2);
+            qCam.copy(smoothedImuQuat);
           }
+        } else {
+          imuEuler.set(manualPitch, manualYaw + manualOrbitYaw, 0, "YXZ");
+          qCam.setFromEuler(imuEuler);
+        }
+
+        if (!state.anchored) {
           camera.position.set(0, 0.56, 0);
+          camera.quaternion.copy(qCam);
           camera.updateMatrixWorld();
 
+          groundPlane.constant = 0;
           raycaster.setFromCamera(centerNDC, camera);
           if (raycaster.ray.direction.y < -0.06 && raycaster.ray.intersectPlane(groundPlane, reticleHit)) {
             const hd = Math.hypot(reticleHit.x, reticleHit.z);
@@ -2323,7 +2452,7 @@
             reticle.visible = true;
             reticle.position.set(reticleHit.x, 0, reticleHit.z);
             placeTitle.textContent = "Superfície plana detectada! ✓";
-            placeDesc.textContent = "Toque na tela para ANCORAR e andar em volta!";
+            placeDesc.textContent = "Toque na tela para ANCORAR e mover ao redor!";
           } else {
             const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
             fwd.y = 0;
@@ -2335,18 +2464,28 @@
             placeDesc.textContent = "Mire na mesa/chão e toque para fixar!";
           }
         } else {
-          // FIXED PHYSICAL ANCHORING: Camera walks & orbits around the stationary diorama!
-          const targetX = stageRoot.position.x + Math.sin(camWalkAngle) * camWalkRadius;
-          const targetZ = stageRoot.position.z + Math.cos(camWalkAngle) * camWalkRadius;
-          const targetY = stageRoot.position.y + camWalkHeight;
-          camera.position.set(targetX, targetY, targetZ);
-          const lookAtTarget = stageRoot.position.clone().add(new THREE.Vector3(0, 0.32, 0));
-          camera.lookAt(lookAtTarget);
-
-          // Subtle blend with phone gyro tilt for authentic hand-held feel
-          if (hasImu) {
-            camera.rotation.z += (rawImuQuat.z * 0.15 - camera.rotation.z * 0.1);
+          // TRUE 360° GYROSCOPE ORBIT: Camera moves around anchored diorama matching phone heading & tilt!
+          camFwd.set(0, 0, -1).applyQuaternion(qCam);
+          const minSin = 0.0871557; // sin(5 deg) so camera never dips below floor plane
+          const maxCos = 0.9961947; // cos(5 deg)
+          if (camFwd.y <= -minSin) {
+            camFwdOrbit.copy(camFwd);
+          } else {
+            const h = Math.hypot(camFwd.x, camFwd.z);
+            if (h > 1e-4) {
+              camFwdOrbit.set((camFwd.x / h) * maxCos, -minSin, (camFwd.z / h) * maxCos);
+            } else {
+              camFwdOrbit.set(0, -minSin, -maxCos);
+            }
           }
+          desiredCamPos.copy(stageRoot.position).add(panOffset).addScaledVector(camFwdOrbit, -camOrbitDist);
+          if (anchorBlend < 1.0) {
+            anchorBlend = Math.min(1.0, anchorBlend + dt / 0.22);
+            camera.position.lerpVectors(preAnchorCamPos, desiredCamPos, THREE.MathUtils.smoothstep(anchorBlend, 0, 1));
+          } else {
+            camera.position.copy(desiredCamPos);
+          }
+          camera.quaternion.copy(qCam);
           camera.updateMatrixWorld();
         }
       }
@@ -2460,8 +2599,8 @@
         const camLocal = stageRoot.worldToLocal(camWorldPos.clone());
         const yawToUser = Math.atan2(camLocal.x - chicoAnchor.position.x, camLocal.z - chicoAnchor.position.z);
 
-        // Defaults
-        let targetAnchorYaw = yawToUser;
+        // Defaults (anchored 3D orientation so walking around reveals Chico's side, backpack & tail!)
+        let targetAnchorYaw = CHICO_HOME_YAW;
         let targetAnchorScale = 1.0;
         let bodyPos = new THREE.Vector3(0, 0.03 + 0.025 * Math.sin(elapsed * 2.2), 0);
         let bodyRot = new THREE.Euler(0, 0, 0);
@@ -2613,7 +2752,7 @@
             const jU = THREE.MathUtils.clamp((u - 0.32) / 0.68, 0, 1);
             chicoAnchor.position.lerpVectors(cockpitPos, CHICO_SIT_SPOT, jU);
             chicoAnchor.position.y += Math.sin(jU * Math.PI) * 0.58;
-            targetAnchorYaw = yawToUser;
+            targetAnchorYaw = CHICO_HOME_YAW;
 
             earLRotZ = 0.38; earRRotZ = -0.38;
             setTargetExpression({ browTilt: -0.18, lidDroop: 0.72, mouthX: 0.82, mouthY: -0.75 }, dt);
@@ -2632,7 +2771,7 @@
           }
 
           chicoAnchor.position.lerp(CHICO_SIT_SPOT, dt * 5);
-          targetAnchorYaw = yawToUser;
+          targetAnchorYaw = CHICO_HOME_YAW;
 
           const sighBreath = Math.sin(elapsed * 1.45);
           bodyPos.set(0, -0.14 + 0.012 * sighBreath, 0.04);
@@ -2726,6 +2865,16 @@
           earLRotZ = 0.18; earRRotZ = -0.18;
           bubbleText = "Zzz";
           setTargetExpression({ lidDroop: 0.2, blush: 0.25, mouthX: 0.78, mouthY: 0.8 }, dt);
+        }
+
+        // Natural front-hemisphere eye contact without spinning Chico's entire 3D body around
+        if (state.act === "wave" || state.act === "party" || state.act === "pet" || state.act === "hero") {
+          let relYaw = yawToUser - chicoAnchor.rotation.y;
+          while (relYaw > Math.PI) relYaw -= Math.PI * 2;
+          while (relYaw < -Math.PI) relYaw += Math.PI * 2;
+          if (Math.abs(relYaw) < 1.15) {
+            headRot.y += THREE.MathUtils.clamp(relYaw * 0.38, -0.36, 0.36);
+          }
         }
 
         // Update Floating Comic Bubble above Chico's helmet
